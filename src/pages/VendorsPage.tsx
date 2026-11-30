@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ModeSwitcher } from '../components/layout/ModeSwitcher';
 import { Button } from '../components/ui/Button';
 import { AddProductModal } from '../components/vendor/AddProductModal';
-import { useAppContext, type ProductCategory } from '../context/AppContext';
+import { useAppContext, type ProductCategory } from '../context/appContextCore';
 import './VendorsPage.css';
 
 type CategoryFilter = 'Wszystkie' | ProductCategory;

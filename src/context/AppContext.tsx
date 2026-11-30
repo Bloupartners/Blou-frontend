@@ -20,7 +20,6 @@ export type {
   NewProductInput,
   AppContextValue,
 } from './appContextCore';
-export { useAppContext } from './appContextCore';
 
 const MODE_STORAGE_KEY = 'szammam.mode';
 const SESSION_STORAGE_KEY = 'szammam.session';
