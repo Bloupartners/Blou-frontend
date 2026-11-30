@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { TextField } from '../components/ui/TextField';
-import { useAppContext, type UserRole } from '../context/AppContext';
+import { useAppContext } from '../context/appContextCore';
+import { type UserRole } from '../context/AppContext';
 import './LoginPage.css';
 
 type AuthMode = 'register' | 'login';
