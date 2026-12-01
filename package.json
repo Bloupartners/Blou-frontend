@@ -1,5 +1,5 @@
 {
-  "name": "szammam-frontend",
+  "name": "Peregrine-frontend",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -15,16 +15,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Szammam/szammam-frontend.git"
+    "url": "git+https://github.com/Szammam/Peregrine-frontend.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/Szammam/szammam-frontend/issues"
+    "url": "https://github.com/Szammam/Peregrine-frontend/issues"
   },
-  "homepage": "https://github.com/Szammam/szammam-frontend#readme",
+  "homepage": "https://github.com/Szammam/Peregrine-frontend#readme",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^8.0.0",

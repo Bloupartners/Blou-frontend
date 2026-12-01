@@ -1,63 +1,66 @@
-/* ==========================================================================
-   szAmmAm Design System Tokens (UI/UX Specification v1)
-   Dual Theme: Warm Cream Light (#F7F5EE) + Forest / Midnight Dark (#244C3A / #081B24)
-   ========================================================================== */
-
 :root {
-  /* ------------------------------------------------------------------------
-     1. Paleta bazowa i akcenty semantyczne
-     ------------------------------------------------------------------------ */
-  --color-bg-light: #f7f5ee;
-  --color-bg-dark: #081b24;
-  --color-nav-forest: #244c3a;
-  --color-nav-forest-border: rgba(255, 255, 255, 0.24);
+  --bg-page: #faf8f2;
+  --bg-surface: #ffffff;
+  --bg-card-cream: #f4efe4;
+  --bg-forest: #1c4334;
+  --bg-forest-deep: #143326;
+  --bg-charcoal: #262b28;
+
+  --accent-lime: #a7e426;
+  --accent-lime-hover: #96d318;
+  --accent-lime-active: #84be0d;
+  --accent-berry: #b8336a;
+  --accent-coral: #b8336a;
+  --accent-coral-hover: #9e2959;
+  --accent-coral-active: #841f48;
+  --accent-mint: #cde8dc;
+
+  --color-bg-light: #faf8f2;
+  --color-bg-dark: #143326;
+  --color-nav-forest: #1c4334;
+  --color-nav-forest-border: rgba(24, 32, 28, 0.12);
   --color-surface-light: #ffffff;
-  --color-surface-dark: #0e2631;
-  --color-surface-tint: #fbf8f3;
+  --color-surface-dark: #1c4334;
+  --color-surface-tint: #f4efe4;
   --color-surface-cream-pill: #f4efe4;
-  --color-surface-role-active: #fff5f2;
+  --color-surface-role-active: #f4efe4;
 
-  /* Pigułki nawigacji na pasku górnym (zgodnie z podglądem) */
-  --color-pill-about-bg: rgba(88, 148, 120, 0.42);
-  --color-pill-how-bg: rgba(164, 198, 78, 0.52);
-  --color-pill-vendor-bg: rgba(176, 92, 128, 0.56);
-  --color-pill-contact-bg: rgba(196, 168, 104, 0.48);
-  --color-pill-register-bg: rgba(30, 68, 50, 0.65);
+  --color-pill-about-bg: transparent;
+  --color-pill-how-bg: transparent;
+  --color-pill-vendor-bg: transparent;
+  --color-pill-contact-bg: transparent;
+  --color-pill-register-bg: #1c4334;
 
-  /* Akcenty */
-  --color-cta-lime: #d4ff33;
-  --color-cta-lime-hover: #c5f21d;
-  --color-cta-lime-active: #b3df0e;
-  --color-hero-lime: #d8f86b;
+  --color-cta-lime: #a7e426;
+  --color-cta-lime-hover: #96d318;
+  --color-cta-lime-active: #84be0d;
+  --color-hero-lime: #b8336a;
 
-  --color-coral: #ff5733;
-  --color-coral-hover: #e64624;
-  --color-coral-active: #c93818;
+  --color-coral: #b8336a;
+  --color-coral-hover: #9e2959;
+  --color-coral-active: #841f48;
 
-  --color-turquoise: #2ec4b6;
-  --color-turquoise-hover: #24a89b;
+  --color-turquoise: #1c4334;
+  --color-turquoise-hover: #143326;
 
-  --color-sky-blue: #bfdbfe;
-  --color-promo-gradient: linear-gradient(135deg, #ff6b35 0%, #d62872 52%, #8338ec 100%);
-  --color-backdrop-overlay: rgba(0, 0, 0, 0.55);
+  --color-sky-blue: #cde8dc;
+  --color-promo-gradient: linear-gradient(135deg, #1c4334 0%, #143326 100%);
+  --color-backdrop-overlay: rgba(24, 32, 28, 0.55);
 
-  /* Teksty */
-  --color-text-ink: #081b24;
-  --color-text-muted: #64748b;
+  --color-text-ink: #18201c;
+  --color-text-muted: #5c6660;
   --color-text-on-dark: #ffffff;
-  --color-text-on-lime: #081b24;
+  --color-text-on-lime: #162019;
   --color-text-on-coral: #ffffff;
 
-  /* Obramowania */
-  --color-border-light: #e2e8f0;
-  --color-border-dark: #1e3a47;
-  --color-border-empty: #cbd5e1;
-  --color-border-dark-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-light: rgba(24, 32, 28, 0.12);
+  --color-border-dark: rgba(255, 255, 255, 0.16);
+  --color-border-empty: rgba(24, 32, 28, 0.18);
+  --color-border-dark-subtle: rgba(255, 255, 255, 0.1);
 
-  /* Tokeny semantyczne UI */
-  --color-bg: var(--color-bg-light);
-  --color-surface: var(--color-surface-light);
-  --color-surface-elevated: var(--color-surface-light);
+  --color-bg: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface);
   --color-border: var(--color-border-light);
   --color-border-strong: var(--color-border-empty);
 
@@ -66,29 +69,26 @@
   --color-text-on-brand: var(--color-text-on-dark);
   --color-text-on-accent: var(--color-text-on-coral);
 
-  --color-brand: var(--color-nav-forest);
-  --color-brand-hover: var(--color-surface-dark);
-  --color-accent: var(--color-coral);
+  --color-brand: var(--bg-forest);
+  --color-brand-hover: var(--bg-forest-deep);
+  --color-accent: var(--accent-berry);
   --color-accent-hover: var(--color-coral-hover);
   --color-accent-active: var(--color-coral-active);
-  --color-accent-subtle: var(--color-surface-role-active);
+  --color-accent-subtle: var(--bg-card-cream);
 
-  /* ------------------------------------------------------------------------
-     2. Typografia
-     ------------------------------------------------------------------------ */
   --font-family-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --font-size-2xs: 0.6875rem; /* 11px */
-  --font-size-xs: 0.75rem; /* 12px */
-  --font-size-sm: 0.875rem; /* 14px */
-  --font-size-base: 0.9375rem; /* 15px */
-  --font-size-lg: 1.125rem; /* 18px */
-  --font-size-xl: 1.5rem; /* 24px */
-  --font-size-2xl: 2rem; /* 32px */
-  --font-size-3xl: 2.625rem; /* 42px */
-  --font-size-hero: 3.5rem; /* 56px */
-  --font-size-hero-xl: 4.5rem; /* 72px */
+  --font-size-2xs: 0.6875rem;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 0.9375rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-3xl: 2.625rem;
+  --font-size-hero: 3.5rem;
+  --font-size-hero-xl: 4.5rem;
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -96,43 +96,49 @@
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
 
-  --line-height-hero: 1.04;
-  --line-height-heading: 1.1;
+  --line-height-hero: 1.02;
+  --line-height-heading: 1.12;
   --line-height-tight: 1.25;
   --line-height-snug: 1.4;
   --line-height-normal: 1.55;
 
-  --letter-spacing-tight: -0.025em;
-  --letter-spacing-eyebrow: 0.12em;
+  --letter-spacing-tight: -0.03em;
+  --letter-spacing-eyebrow: 0.08em;
 
-  /* ------------------------------------------------------------------------
-     3. Siatka, odstępy i promienie zaokrągleń
-     ------------------------------------------------------------------------ */
   --header-height: 76px;
   --mobile-nav-height: 60px;
-  --container-max-width: 1240px;
-  --grid-gutter: 1.25rem; /* 20px */
+  --container-max-width: 1200px;
+  --grid-gutter: 1.25rem;
 
-  --space-1: 0.25rem; /* 4px */
-  --space-2: 0.5rem; /* 8px */
-  --space-3: 0.75rem; /* 12px */
-  --space-4: 1rem; /* 16px */
-  --space-5: 1.25rem; /* 20px */
-  --space-6: 1.5rem; /* 24px */
-  --space-8: 2rem; /* 32px */
-  --space-10: 2.5rem; /* 40px */
-  --space-12: 3rem; /* 48px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
 
-  --radius-input: 12px;
+  --radius-input: 10px;
   --radius-cta-modal: 14px;
   --radius-card: 18px;
   --radius-surface-lg: 24px;
-  --radius-banner: 28px;
+  --radius-banner: 24px;
   --radius-pill: 9999px;
 
-  /* Zachowane aliasy dla kompatybilności istniejących plików */
-  --radius-sm: 6px;
-  --radius-md: var(--radius-input);
-  --radius-lg: var(--radius-card);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-full: var(--radius-pill);
+}
+
+::selection {
+  background-color: var(--accent-lime);
+  color: var(--color-text-on-lime);
+}
+
+::-moz-selection {
+  background-color: var(--accent-lime);
+  color: var(--color-text-on-lime);
 }

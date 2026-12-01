@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Logo } from '../components/layout/Logo';
 import { Button } from '../components/ui/Button';
 import { TextField } from '../components/ui/TextField';
 import { useAppContext } from '../context/appContextCore';
@@ -7,6 +8,7 @@ import { type UserRole } from '../context/AppContext';
 import './LoginPage.css';
 
 type AuthMode = 'register' | 'login';
+type RoleChoice = UserRole | 'restaurant';
 
 interface FormErrors {
   fullName?: string;
@@ -20,6 +22,7 @@ export function LoginPage() {
   const { role, setRole, loginAs } = useAppContext();
 
   const [authMode, setAuthMode] = useState<AuthMode>('register');
+  const [selectedRole, setSelectedRole] = useState<RoleChoice>(role || 'client');
   const [fullName, setFullName] = useState('');
   const [restaurantName, setRestaurantName] = useState('');
   const [email, setEmail] = useState('');
@@ -27,8 +30,9 @@ export function LoginPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleRoleChange(nextRole: UserRole) {
-    setRole(nextRole);
+  function handleRoleChange(nextRole: RoleChoice) {
+    setSelectedRole(nextRole);
+    setRole(nextRole === 'restaurant' ? 'vendor' : nextRole);
     setErrors((prev) => ({ ...prev, restaurantName: undefined }));
   }
 
@@ -39,7 +43,11 @@ export function LoginPage() {
       nextErrors.fullName = 'Wypełnij to pole.';
     }
 
-    if (authMode === 'register' && role === 'vendor' && !restaurantName.trim()) {
+    if (
+      authMode === 'register' &&
+      (selectedRole === 'vendor' || selectedRole === 'restaurant') &&
+      !restaurantName.trim()
+    ) {
       nextErrors.restaurantName = 'Wypełnij to pole.';
     }
 
@@ -65,26 +73,45 @@ export function LoginPage() {
 
     setIsSubmitting(true);
 
+    const mappedRole: UserRole = selectedRole === 'restaurant' ? 'vendor' : selectedRole;
     const derivedName =
-      fullName.trim() || email.split('@')[0]?.trim() || (role === 'vendor' ? 'andy' : 'Klient');
+      fullName.trim() ||
+      email.split('@')[0]?.trim() ||
+      (mappedRole === 'vendor' ? 'Bradley' : 'Klient');
 
     window.setTimeout(() => {
       loginAs({
         userName: derivedName,
-        role,
-        restaurantName: role === 'vendor' ? restaurantName.trim() : undefined,
+        role: mappedRole,
+        restaurantName: mappedRole === 'vendor' ? restaurantName.trim() : undefined,
       });
       setIsSubmitting(false);
-      navigate(role === 'vendor' ? '/vendors' : '/vendors');
+      navigate('/vendors');
     }, 350);
   }
 
   const isRegister = authMode === 'register';
 
+  if (isSubmitting) {
+    return (
+      <div className="view-loader" role="status" aria-live="polite">
+        <Logo variant="light" />
+        <p className="view-loader__label">SZYKUJEMY TWÓJ WIDOK</p>
+        <div className="view-loader__track">
+          <div className="view-loader__bar" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="auth-screen">
+      <div className="auth-top-logo">
+        <Logo variant="light" />
+      </div>
+
       <div className="auth-card" role="region" aria-labelledby="auth-heading">
-        <p className="auth-card__eyebrow">DOŁĄCZ DO SZAMMAM</p>
+        <p className="auth-card__eyebrow">DOŁĄCZ DO PEREGRINE</p>
         <h1 id="auth-heading" className="auth-card__title">
           {isRegister ? 'Załóż konto' : 'Zaloguj się'}
         </h1>
@@ -94,19 +121,27 @@ export function LoginPage() {
           <div role="group" aria-label="Wybór roli konta" className="auth-role-buttons">
             <button
               type="button"
-              aria-pressed={role === 'client'}
+              aria-pressed={selectedRole === 'client'}
               onClick={() => handleRoleChange('client')}
-              className={`auth-role-btn ${role === 'client' ? 'auth-role-btn--active' : ''}`}
+              className={`auth-role-btn ${selectedRole === 'client' ? 'auth-role-btn--active' : ''}`}
             >
               Klient
             </button>
             <button
               type="button"
-              aria-pressed={role === 'vendor'}
+              aria-pressed={selectedRole === 'vendor'}
               onClick={() => handleRoleChange('vendor')}
-              className={`auth-role-btn ${role === 'vendor' ? 'auth-role-btn--active' : ''}`}
+              className={`auth-role-btn ${selectedRole === 'vendor' ? 'auth-role-btn--active' : ''}`}
             >
               Dostawca
+            </button>
+            <button
+              type="button"
+              aria-pressed={selectedRole === 'restaurant'}
+              onClick={() => handleRoleChange('restaurant')}
+              className={`auth-role-btn ${selectedRole === 'restaurant' ? 'auth-role-btn--active' : ''}`}
+            >
+              Restauracja
             </button>
           </div>
         </div>
@@ -117,7 +152,7 @@ export function LoginPage() {
               label="Imię i nazwisko"
               name="fullName"
               type="text"
-              placeholder="np. Jan Kowalski"
+              placeholder="Imię i nazwisko"
               value={fullName}
               onChange={(e) => {
                 setFullName(e.target.value);
@@ -130,12 +165,12 @@ export function LoginPage() {
             />
           )}
 
-          {isRegister && role === 'vendor' && (
+          {isRegister && (selectedRole === 'vendor' || selectedRole === 'restaurant') && (
             <TextField
               label="Nazwa restauracji"
               name="restaurantName"
               type="text"
-              placeholder="np. Bistro na Kampusie"
+              placeholder="Nazwa restauracji"
               value={restaurantName}
               onChange={(e) => {
                 setRestaurantName(e.target.value);
@@ -152,7 +187,7 @@ export function LoginPage() {
             label="E-mail"
             name="email"
             type="email"
-            placeholder="twoj@adres.pl"
+            placeholder="E-mail"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -168,7 +203,7 @@ export function LoginPage() {
             label="Hasło"
             name="password"
             type="password"
-            placeholder="••••••••"
+            placeholder="Hasło"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
@@ -222,12 +257,12 @@ export function LoginPage() {
               </>
             )}
           </p>
-
-          <Link to="/" className="auth-card__back">
-            Wróć do szAmmAm
-          </Link>
         </div>
       </div>
+
+      <Link to="/" className="login-page__back-link">
+        ← Wróć do Strony głównej
+      </Link>
     </div>
   );
 }

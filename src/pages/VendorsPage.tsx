@@ -1,14 +1,24 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ModeSwitcher } from '../components/layout/ModeSwitcher';
+import { Logo } from '../components/layout/Logo';
 import { Button } from '../components/ui/Button';
 import { AddProductModal } from '../components/vendor/AddProductModal';
 import { useAppContext, type ProductCategory } from '../context/appContextCore';
 import './VendorsPage.css';
 
 type CategoryFilter = 'Wszystkie' | ProductCategory;
+type VendorTab = 'overview' | 'deliveries' | 'products' | 'reports' | 'calendar' | 'settings';
 
 const CATEGORY_FILTERS: CategoryFilter[] = ['Wszystkie', 'Trendujące', 'Pizza', 'Azjatyckie'];
+
+const VENDOR_TABS: { id: VendorTab; label: string }[] = [
+  { id: 'overview', label: 'Pulpit' },
+  { id: 'deliveries', label: 'Dostawy' },
+  { id: 'products', label: 'Twoje produkty' },
+  { id: 'reports', label: 'Dane i raporty' },
+  { id: 'calendar', label: 'Kalendarz i deadline' },
+  { id: 'settings', label: 'Ustawienia' },
+];
 
 function formatPricePl(amount: number): string {
   return `${amount.toFixed(2).replace('.', ',')} zł`;
@@ -18,6 +28,7 @@ export function VendorsPage() {
   const navigate = useNavigate();
   const {
     mode,
+    setMode,
     session,
     logout,
     products,
@@ -35,6 +46,7 @@ export function VendorsPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [orderConfirmed, setOrderConfirmed] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<VendorTab>('overview');
 
   const filteredProducts = useMemo(() => {
     if (selectedCategory === 'Wszystkie') return products;
@@ -62,7 +74,7 @@ export function VendorsPage() {
     [cartLines]
   );
 
-  const vendorDisplayName = session?.userName || 'andy';
+  const vendorDisplayName = session?.userName || 'Bradley';
 
   function handleLogout() {
     logout();
@@ -76,22 +88,22 @@ export function VendorsPage() {
 
   return (
     <div className="ops-page">
-      {/* Pasek górny aplikacji */}
       <header className="ops-header">
         <div className="ops-header__inner">
-          <Link to="/" className="ops-brand">
-            <span className="ops-brand__signet" aria-hidden="true">
-              s
-            </span>
-            <span className="ops-brand__name">szAmmAm</span>
-          </Link>
-
-          <ModeSwitcher />
+          <Logo />
 
           <div className="ops-header__right">
+            <button
+              type="button"
+              onClick={() => setMode(mode === 'client' ? 'vendor' : 'client')}
+              className="ops-login-btn"
+            >
+              {mode === 'client' ? 'Panel restauracji' : 'Produkty restauracji'}
+            </button>
+
             {mode === 'vendor' || session ? (
               <>
-                <span className="ops-user-badge">{vendorDisplayName}</span>
+                <span className="ops-user-badge">Pan Ślimak</span>
                 <button type="button" onClick={handleLogout} className="ops-logout-btn">
                   Wyloguj
                 </button>
@@ -106,19 +118,16 @@ export function VendorsPage() {
       </header>
 
       {mode === 'client' ? (
-        /* ====================================================================
-           WIDOK 3: KATALOG OFERTOWY I ZAMAWIANIE („DLA KLIENTÓW”)
-           ==================================================================== */
         <main className="ops-container ops-main">
           <div className="catalog-hero">
             <div>
               <p className="ops-eyebrow">MENU MIASTA</p>
               <h1 className="catalog-hero__title">
-                Co dziś <span className="catalog-hero__accent">szAmmAsz?</span>
+                Co dziś <span className="catalog-hero__accent">Peregrine</span> zamawia?
               </h1>
             </div>
             <p className="catalog-hero__sub">
-              Wybierz danie od lokalnego dostawcy na kampusie i odbierz je bez czekania w kolejce.
+              Wybrane lokale, aktualna dostępność i szybki odbiór własny bez kolejek.
             </p>
           </div>
 
@@ -282,15 +291,14 @@ export function VendorsPage() {
           )}
         </main>
       ) : (
-        /* ====================================================================
-           WIDOK 4: PANEL ZARZĄDZANIA („DLA DOSTAWCÓW”)
-           ==================================================================== */
         <main className="ops-container ops-main">
           <div className="vendor-top">
             <div>
-              <p className="ops-eyebrow">PANEL DOSTAWCY</p>
+              <p className="ops-eyebrow">PANEL ADMINISTRACYJNY RESTAURACJI</p>
               <h1 className="vendor-top__title">Dzień dobry, {vendorDisplayName}.</h1>
-              <p className="vendor-top__sub">Twój biznes w jednym czytelnym widoku.</p>
+              <p className="vendor-top__sub">
+                Pan Ślimak · wszystkie operacje w jednym uporządkowanym miejscu.
+              </p>
             </div>
 
             <Button
@@ -303,19 +311,52 @@ export function VendorsPage() {
             </Button>
           </div>
 
-          {/* 3 karty wskaźników KPI */}
+          <nav
+            aria-label="Zakładki panelu restauracji"
+            style={{
+              display: 'flex',
+              gap: '8px',
+              flexWrap: 'wrap',
+              marginBottom: '24px',
+              borderBottom: '1px solid var(--border-subtle)',
+              paddingBottom: '12px',
+            }}
+          >
+            {VENDOR_TABS.map((tab) => {
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    padding: '7px 14px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: 'none',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    backgroundColor: isSelected ? 'var(--bg-forest)' : 'transparent',
+                    color: isSelected ? 'var(--text-on-dark)' : 'var(--text-secondary)',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
           <div className="kpi-grid">
             <article className="kpi-card">
               <div className="kpi-card__top">
                 <span className="kpi-icon kpi-icon--lime" aria-hidden="true">
                   ▮▯
                 </span>
-                <span className="kpi-card__label">SPRZEDAŻ PRODUKTÓW</span>
+                <span className="kpi-card__label">WYPRODUKOWANO</span>
               </div>
               <strong className="kpi-card__value">{soldCount} szt.</strong>
-              <span className="kpi-card__meta">
-                {soldCount === 0 ? 'Pierwsze zamówienia przed Tobą' : 'Zrealizowane pozycje'}
-              </span>
+              <span className="kpi-card__meta">Zrealizowane pozycje</span>
             </article>
 
             <article className="kpi-card">
@@ -323,7 +364,7 @@ export function VendorsPage() {
                 <span className="kpi-icon kpi-icon--coral" aria-hidden="true">
                   ▣
                 </span>
-                <span className="kpi-card__label">STAN MAGAZYNU</span>
+                <span className="kpi-card__label">DOSTAWY</span>
               </div>
               <strong className="kpi-card__value">{totalStock} szt.</strong>
               <span className="kpi-card__meta">{products.length} aktywnych pozycji</span>
@@ -334,21 +375,20 @@ export function VendorsPage() {
                 <span className="kpi-icon kpi-icon--sky" aria-hidden="true">
                   ◫
                 </span>
-                <span className="kpi-card__label">WAŻNOŚĆ</span>
+                <span className="kpi-card__label">SPOTKANIA</span>
               </div>
-              <strong className="kpi-card__value">0 uwag</strong>
-              <span className="kpi-card__meta">Wszystko pod kontrolą</span>
+              <strong className="kpi-card__value">0 szt.</strong>
+              <span className="kpi-card__meta">Brak zaplanowanych spotkań</span>
             </article>
           </div>
 
-          {/* Strefa robocza w układzie 2:1 */}
           <div className="vendor-workspace">
             <section aria-labelledby="my-products-heading" className="inventory-box">
               <div className="inventory-box__header">
                 <div>
-                  <p className="ops-eyebrow">MAGAZYN</p>
+                  <p className="ops-eyebrow">OSTATNIA AKTYWNOŚĆ</p>
                   <h2 id="my-products-heading" className="inventory-box__title">
-                    Twoje produkty
+                    {activeTab === 'products' ? 'Twoje produkty' : 'Produkcja i oferta'}
                   </h2>
                 </div>
                 <span className="inventory-box__counter">{products.length} pozycji</span>
@@ -360,7 +400,7 @@ export function VendorsPage() {
                     📦
                   </span>
                   <p className="inventory-empty__text">
-                    Magazyn jest pusty. Dodaj pierwszy produkt przyciskiem powyżej.
+                    Pierwsze partie pojawią się po zapisie produkcji.
                   </p>
                 </div>
               ) : (
@@ -386,21 +426,9 @@ export function VendorsPage() {
                   <span className="calendar-tile__badge" aria-hidden="true">
                     ◫
                   </span>
-                  <h2 className="calendar-tile__title">Kalendarz — Dostępność</h2>
+                  <h2 className="calendar-tile__title">Najbliższe terminy — Deadline</h2>
                 </div>
-                <p className="calendar-tile__text">
-                  {products.length > 0
-                    ? `Aktywne okna dla ${products.length} pozycji w ofercie.`
-                    : 'Daty pojawią się po dodaniu produktów.'}
-                </p>
-              </section>
-
-              <section className="tip-tile">
-                <p className="tip-tile__label">WSKAZÓWKA DNIA</p>
-                <p className="tip-tile__text">
-                  Zdjęcia z naturalnym światłem sprzedają się średnio lepiej. Dbaj o jasny kadr i
-                  pokaż najważniejszy składnik produktu.
-                </p>
+                <p className="calendar-tile__text">Dodaj produkty, aby zobaczyć terminy.</p>
               </section>
             </aside>
           </div>

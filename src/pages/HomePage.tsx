@@ -1,253 +1,241 @@
 import { Link } from 'react-router-dom';
-import { BackendStatus } from '../components/BackendStatus';
+import { Logo } from '../components/layout/Logo';
+import '../components/layout/layout.css';
 
-interface PreviewProduct {
+interface MenuPreviewItem {
   id: string;
   title: string;
   description: string;
-  badgeColor: 'lime' | 'coral' | 'turquoise';
+  imageSrc: string;
   to: string;
 }
 
-const PREVIEW_PRODUCTS: PreviewProduct[] = [
+const MENU_PREVIEW_ITEMS: MenuPreviewItem[] = [
   {
     id: 'bagietka-miejska',
     title: 'Bagietka miejska',
-    description: 'Chrupiące pieczywo rzemieślnicze, świeże zioła i dodatki na szybki lunch.',
-    badgeColor: 'lime',
+    description: 'Chrupiąca bagietka, świeże warzywa i ser od lokalnej restauracji.',
+    imageSrc: '/menu-baguette.jpg',
     to: '/vendors',
   },
   {
     id: 'salatka-kampusowa',
     title: 'Sałatka kampusowa',
-    description: 'Chrupiące liście, chrupiące ziarna i lekki sos przygotowane na świeżo.',
-    badgeColor: 'turquoise',
+    description: 'Kolorowe warzywa, feta, pestki i lekki dressing.',
+    imageSrc: '/menu-salad.jpg',
     to: '/vendors',
   },
   {
     id: 'green-power-bowl',
     title: 'Green power bowl',
-    description: 'Sycąca miska pełna roślinnych składników na intensywny dzień zajęć.',
-    badgeColor: 'lime',
+    description: 'Awokado, ciecierzyca i pełne ziarna bez kompromisów.',
+    imageSrc: '/menu-bowl.jpg',
     to: '/vendors',
   },
   {
     id: 'wrap-street-food',
     title: 'Wrap street food',
-    description: 'Ciepła tortilla zwijana tuż przed odbiorem z wyrazistymi dodatkami.',
-    badgeColor: 'coral',
+    description: 'Soczysty kurczak, chrupiące dodatki i autorski sos.',
+    imageSrc: '/menu-wrap.jpg',
     to: '/vendors',
   },
   {
     id: 'kanapka-na-droge',
     title: 'Kanapka na drogę',
-    description: 'Wygodna porcja zapakowana tak, aby łatwo zabrać ją między wykładami.',
-    badgeColor: 'turquoise',
+    description: 'Pełnoziarniste pieczywo i sezonowe składniki.',
+    imageSrc: '/menu-sandwich.jpg',
     to: '/vendors',
   },
   {
     id: 'sushi-box',
     title: 'Sushi box',
-    description: 'Zestaw świeżych rolek przygotowany przez lokalny punkt gastronomiczny.',
-    badgeColor: 'coral',
+    description: 'Świeży łosoś, delikatny ryż i klasyczne dodatki.',
+    imageSrc: '/menu-sushi.jpg',
     to: '/vendors',
   },
 ];
 
-const HOW_IT_WORKS_STEPS = [
+const STEPS = [
   {
-    number: '01',
-    accent: 'lime' as const,
+    pill: '01',
     title: 'Wybierasz',
-    description: 'Przeglądasz świeżą ofertę z lokalnych punktów i wybierasz to, na co masz ochotę.',
+    desc: 'Odkrywasz lokalne menu i zamawiasz to, na co masz dziś ochotę.',
   },
   {
-    number: '02',
-    accent: 'turquoise' as const,
-    title: 'Dostawcy gotują',
-    description: 'Wybrany lokal przygotowuje zamówienie na czas, bez zbędnego czekania w kolejce.',
+    pill: '02',
+    title: 'Restauracje gotują',
+    desc: 'Lokalne restauracje przygotowują Twoje jedzenie świeżo i dokładnie na czas.',
   },
   {
-    number: '03',
-    accent: 'coral' as const,
-    title: 'Łapiesz na kampusie',
-    description: 'Odbierasz gotowy posiłek w wyznaczonym punkcie i wracasz do swoich spraw.',
+    pill: '03',
+    title: 'Odbierasz',
+    desc: 'Łapiesz zamówienie w oznaczonym punkcie. Prosto i bez czekania.',
   },
 ];
 
 export function HomePage() {
   return (
-    <div className="landing-page">
-      {/* 3.1.A Pływający pasek nawigacyjny sekcji Landing + Scena Hero */}
-      <section aria-labelledby="hero-heading" className="lp-hero">
-        <div className="lp-landing-bar">
-          <div className="lp-landing-bar__inner">
-            <div className="lp-brand-mark">
-              <span className="lp-brand-mark__name">szAmmAm</span>
-              <span className="lp-brand-mark__sub">GOOD FOOD BETTER MOOD</span>
-            </div>
+    <div className="lp-page">
+      <header className="lp-topbar">
+        <div className="lp-topbar__inner">
+          <Logo variant="light" />
 
-            <nav aria-label="Nawigacja sekcji strony głównej" className="lp-anchor-nav">
-              <a href="#o-nas" className="lp-anchor-pill lp-anchor-pill--turquoise">
-                O NAS
-              </a>
-              <a href="#jak-dzialamy" className="lp-anchor-pill lp-anchor-pill--blue">
-                JAK DZIAŁAMY
-              </a>
-              <a href="#zostan-dostawca" className="lp-anchor-pill lp-anchor-pill--coral">
-                ZOSTAŃ DOSTAWCĄ
-              </a>
-              <a href="#kontakt" className="lp-anchor-pill lp-anchor-pill--amber">
-                KONTAKT
-              </a>
-            </nav>
+          <nav aria-label="Nawigacja strony głównej" className="lp-nav">
+            <a href="#o-nas" className="lp-nav__link">
+              O NAS
+            </a>
+            <a href="#jak-dzialamy" className="lp-nav__link">
+              JAK DZIAŁAMY
+            </a>
+            <a href="#dla-restauracji" className="lp-nav__link">
+              DLA RESTAURACJI
+            </a>
+            <a href="#kontakt" className="lp-nav__link">
+              KONTAKT
+            </a>
+          </nav>
 
-            <div className="lp-auth-zone">
-              <Link to="/login" className="lp-auth-register">
-                Zarejestruj się
-              </Link>
-              <Link to="/login" className="lp-auth-login">
-                Zaloguj się
-              </Link>
-            </div>
+          <div className="lp-actions">
+            <Link to="/login" className="lp-btn-ghost">
+              Zaloguj się
+            </Link>
+            <Link to="/login" className="lp-btn-dark">
+              Załóż konto
+            </Link>
           </div>
         </div>
+      </header>
 
-        <div className="lp-hero__inner">
-          <div className="lp-hero__content">
-            <p className="lp-hero__eyebrow">WARSZAWA · LOKALNIE · ŚWIEŻO</p>
-            <h1 id="hero-heading" className="lp-hero__title">
-              <span className="lp-hero__line-primary">Dobre jedzenie</span>
-              <span className="lp-hero__line-accent">biegnie do Ciebie.</span>
-            </h1>
-            <div className="lp-hero__status">
-              <BackendStatus />
+      <main>
+        <section className="lp-hero-wrap">
+          <div className="lp-hero-top">
+            <div>
+              <p className="lp-eyebrow">LOKALNIE · ŚWIEŻO · BEZ KOMBINOWANIA</p>
+              <h1 className="lp-hero__title">
+                <span>Dobre jedzenie.</span>
+                <span className="lp-hero__title--accent">Lepszy humor.</span>
+              </h1>
+            </div>
+
+            <div className="lp-hero__side">
+              <p className="lp-hero__lead">
+                Zamawiaj od sprawdzonych lokali w Twojej okolicy i odbieraj dokładnie tam, gdzie
+                jest Ci po drodze.
+              </p>
+              <div className="lp-hero__cta-row">
+                <Link to="/vendors" className="lp-btn-lime">
+                  Zobacz menu →
+                </Link>
+                <a href="#jak-dzialamy" className="lp-btn-outline">
+                  Jak to działa
+                </a>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* 3.1.B Sekcja „O nas” i siatka 6 kart (3x2) */}
-      <section id="o-nas" aria-labelledby="about-heading" className="lp-section lp-about">
-        <div className="lp-container">
-          <div className="lp-about__header">
-            <div className="lp-about__left">
-              <p className="lp-eyebrow lp-eyebrow--coral">O NAS</p>
-              <h2 id="about-heading" className="lp-h2">
-                Dostarczamy jedzenie od najlepszych dostawców w naszym mieście.
-              </h2>
-            </div>
-            <p className="lp-about__right">
-              Łączymy lokalne kawiarnie, restauracje i punkty gastronomiczne z osobami szukającymi
-              szybkiego odbioru posiłków w mieście i na kampusach.
+          <div className="lp-hero__banner-photo">
+            <img
+              src="/hero-lake.jpg"
+              alt="Peregrine — widok nad jeziorem i górami o zachodzie słońca"
+              className="lp-hero__img"
+            />
+          </div>
+        </section>
+
+        <section id="o-nas" className="lp-section">
+          <div className="lp-section-head">
+            <h2 className="lp-h2">Lokalne menu, wybrane dla Ciebie.</h2>
+            <p className="lp-section-sub">
+              Od szybkiej kanapki po pełny lunch. Znajdź coś dobrego bez przeglądania setek
+              przypadkowych ofert.
             </p>
           </div>
 
-          <div className="lp-product-grid">
-            {PREVIEW_PRODUCTS.map((item) => (
-              <article key={item.id} className="lp-product-card">
-                <div className="lp-product-card__media">
-                  <span className="lp-product-card__pack">szAmmAm · KRAFT</span>
-                  <span
-                    aria-hidden="true"
-                    className={`lp-status-dot lp-status-dot--${item.badgeColor}`}
-                  />
+          <div className="lp-menu-grid">
+            {MENU_PREVIEW_ITEMS.map((item) => (
+              <article key={item.id} className="lp-menu-card">
+                <div className="lp-menu-card__thumb">
+                  <img src={item.imageSrc} alt={item.title} className="lp-menu-card__img" />
                 </div>
-                <div className="lp-product-card__body">
-                  <h3 className="lp-product-card__title">{item.title}</h3>
-                  <p className="lp-product-card__desc">{item.description}</p>
-                  <Link to={item.to} className="lp-product-card__cta">
-                    Zobacz w menu →
+                <div className="lp-menu-card__body">
+                  <h3 className="lp-menu-card__title">{item.title}</h3>
+                  <p className="lp-menu-card__desc">{item.description}</p>
+                  <Link to={item.to} className="lp-menu-card__cta">
+                    Zobacz menu →
                   </Link>
                 </div>
               </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 3.1.C Sekcja „Jak działamy” (Dark Mode) */}
-      <section id="jak-dzialamy" aria-labelledby="how-heading" className="lp-section lp-how">
-        <div className="lp-container">
-          <p className="lp-eyebrow lp-eyebrow--turquoise">JAK DZIAŁAMY</p>
-          <div className="lp-how__header">
-            <h2 id="how-heading" className="lp-h2 lp-h2--light">
-              Trzy kroki. Zero kombinowania.
-            </h2>
-            <p className="lp-how__lead">
-              Zamawiasz wygodnie i odbierasz świeży posiłek dokładnie tam, gdzie jesteś — również w
-              krótkiej przerwie między zajęciami.
+        <hr className="lp-divider" />
+
+        <section id="jak-dzialamy" className="lp-section">
+          <p className="lp-eyebrow">JAK DZIAŁAMY</p>
+          <div className="lp-section-head">
+            <h2 className="lp-h2">Trzy kroki. Zero kombinowania.</h2>
+            <p className="lp-section-sub">
+              Od wyboru do odbioru — cały proces mieści się w przerwie między zajęciami lub
+              spotkaniami.
             </p>
           </div>
 
-          <div className="lp-steps-grid">
-            {HOW_IT_WORKS_STEPS.map((step) => (
-              <article key={step.number} className="lp-step-card">
-                <span className={`lp-step-badge lp-step-badge--${step.accent}`}>{step.number}</span>
+          <div className="lp-steps">
+            {STEPS.map((step) => (
+              <article key={step.pill} className="lp-step-card">
+                <span className="lp-step-pill">{step.pill}</span>
                 <h3 className="lp-step-card__title">{step.title}</h3>
-                <p className="lp-step-card__desc">{step.description}</p>
+                <p className="lp-step-card__desc">{step.desc}</p>
               </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 3.1.D Wielkoformatowy baner rekrutacyjny dla partnerów (B2B) */}
-      <section id="zostan-dostawca" aria-label="Zostań dostawcą" className="lp-section lp-b2b">
-        <div className="lp-container">
-          <div className="lp-b2b__banner">
-            <span aria-hidden="true" className="lp-b2b__ring" />
-            <div className="lp-b2b__content">
-              <p className="lp-eyebrow lp-eyebrow--on-dark">ZOSTAŃ DOSTAWCĄ</p>
-              <h2 className="lp-b2b__title">Twój lokal zasługuje na pełną salę.</h2>
-              <p className="lp-b2b__desc">
-                Wspieramy kawiarnie, sklepy spożywcze i restauracje, które chcą docierać do nowych
-                klientów bez uciążliwych kosztów pośredników.
-              </p>
-              <Link to="/login" className="lp-b2b__cta">
-                Dołącz jako partner →
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3.1.E Sekcja kontaktowa (Asymmetric Bento Grid) */}
-      <section id="kontakt" aria-labelledby="contact-heading" className="lp-section lp-contact">
-        <div className="lp-container">
-          <div className="lp-contact__layout">
-            <div className="lp-contact__intro">
-              <p className="lp-eyebrow lp-eyebrow--coral">KONTAKT</p>
-              <h2 id="contact-heading" className="lp-h2">
-                Porozmawiajmy o dobrym jedzeniu.
+        <section id="dla-restauracji" className="lp-section">
+          <div className="lp-b2b-banner">
+            <div className="lp-b2b-banner__copy">
+              <p className="lp-b2b-banner__eyebrow">DLA RESTAURACJI</p>
+              <h2 className="lp-b2b-banner__title">
+                Twój lokal zasługuje na więcej stałych klientów.
               </h2>
+              <p className="lp-b2b-banner__desc">
+                Dodaj ofertę, zarządzaj dostępnością i docieraj do osób, które są naprawdę blisko.
+              </p>
+            </div>
+            <Link to="/login" className="lp-btn-lime">
+              Dołącz jako restauracja →
+            </Link>
+          </div>
+        </section>
+
+        <hr className="lp-divider" />
+
+        <section id="kontakt" className="lp-section">
+          <div className="lp-contact-row">
+            <div>
+              <p className="lp-eyebrow">KONTAKT</p>
+              <h2 className="lp-h2">Porozmawiajmy o dobrym jedzeniu.</h2>
             </div>
 
-            <div className="lp-bento">
-              <div className="lp-bento__tile lp-bento__tile--light">
-                <span className="lp-bento__label">NAPISZ</span>
-                <a href="mailto:kontakt@szammam.pl" className="lp-bento__value">
-                  kontakt@szammam.pl
+            <div className="lp-contact-cards">
+              <div className="lp-contact-card">
+                <div className="lp-contact-card__label">NAPISZ</div>
+                <a href="mailto:kontakt@peregrine.pl" className="lp-contact-card__value">
+                  kontakt@peregrine.pl
                 </a>
               </div>
 
-              <div className="lp-bento__tile lp-bento__tile--light">
-                <span className="lp-bento__label">ZADZWOŃ</span>
-                <a href="tel:+48220000000" className="lp-bento__value">
+              <div className="lp-contact-card">
+                <div className="lp-contact-card__label">ZADZWOŃ</div>
+                <a href="tel:+48220000000" className="lp-contact-card__value">
                   +48 22 000 00 00
                 </a>
               </div>
-
-              <div className="lp-bento__tile lp-bento__tile--lime lp-bento__tile--wide">
-                <span className="lp-bento__label">ZNAJDŹ NAS</span>
-                <p className="lp-bento__value">
-                  Warszawa · kampusy i punkty odbioru w całym mieście
-                </p>
-              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
     </div>
   );
 }
