@@ -35,14 +35,6 @@
   object-fit: contain;
 }
 
-.site-logo--light .site-logo__img {
-  filter: none;
-}
-
-.site-logo--dark .site-logo__img {
-  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.9)) brightness(1.06) contrast(1.15);
-}
-
 @media (max-width: 768px) {
   .site-logo__img {
     width: 175px;
@@ -415,7 +407,7 @@
   color: var(--color-text-muted);
 }
 
-/* Baner „DLA RESTAURACJI” jak na zrzucie */
+/* Baner „DLA RESTAURACJI” */
 .lp-b2b-banner {
   background-color: var(--bg-forest);
   color: #ffffff;
@@ -458,7 +450,7 @@
   color: rgba(255, 255, 255, 0.78);
 }
 
-/* Sekcja „KONTAKT” — tytuł po lewej, dwie białe karty po prawej */
+/* Sekcja „KONTAKT” */
 .lp-contact-row {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -496,7 +488,7 @@
   color: var(--color-text-ink);
 }
 
-/* Dolny ciemnozielony pasek stopki jak na zrzucie */
+/* Dolny ciemnozielony pasek stopki */
 .mobile-nav {
   position: fixed;
   bottom: 0;

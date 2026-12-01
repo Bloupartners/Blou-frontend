@@ -7,10 +7,13 @@ export interface LogoProps {
   src?: string;
 }
 
-export function Logo({ to = '/', variant = 'light', src = '/peregrine-logo.png' }: LogoProps) {
+export function Logo({ to = '/', variant = 'light', src }: LogoProps) {
+  const resolvedSrc =
+    src ?? (variant === 'dark' ? '/peregrine-falcon-light.png' : '/peregrine-logo.png');
+
   return (
     <Link to={to} className={`site-logo site-logo--${variant}`} aria-label="Peregrine">
-      <img src={src} alt="Peregrine" className="site-logo__img" />
+      <img src={resolvedSrc} alt="Peregrine" className="site-logo__img" />
     </Link>
   );
 }
