@@ -1,0 +1,332 @@
+.blou-auth-screen {
+  min-height: 100vh;
+  background: radial-gradient(circle at top right, #451926 0%, var(--blou-plum) 55%, #240710 100%);
+  color: var(--blou-cream);
+  display: flex;
+  flex-direction: column;
+}
+
+.blou-auth-topbar {
+  border-bottom: 1px solid rgba(244, 213, 181, 0.12);
+  background-color: rgba(36, 7, 16, 0.72);
+}
+
+.blou-auth-topbar__inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  min-height: 74px;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.blou-auth-topbar__nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.blou-auth-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.blou-auth-topbar__tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--blou-text-soft);
+  font-family: var(--font-family-sans);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.blou-auth-topbar__tab:hover {
+  color: var(--blou-cream);
+}
+
+.blou-auth-topbar__tab--active {
+  background-color: var(--blou-sand);
+  color: var(--blou-ink);
+}
+
+.blou-auth-topbar__tab:focus-visible {
+  outline: 2px solid var(--blou-sand);
+  outline-offset: 2px;
+}
+
+.blou-auth-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 20px 56px;
+}
+
+.blou-auth-card {
+  width: 100%;
+  max-width: 450px;
+  background-color: #38131e;
+  border: 1px solid rgba(244, 213, 181, 0.18);
+  border-radius: 24px;
+  padding: 30px 28px;
+  box-shadow: 0 22px 48px rgba(14, 3, 7, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.blou-auth-card__brand {
+  display: flex;
+  align-items: center;
+}
+
+.blou-auth-card__brand .site-logo {
+  padding-left: 0;
+}
+
+.blou-auth-card__brand .site-logo__wordmark {
+  font-size: 34px;
+}
+
+.blou-auth-card__title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--blou-cream);
+}
+
+.blou-auth-card__lead {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--blou-text-soft);
+}
+
+.blou-auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 5px;
+  border-radius: 14px;
+  background-color: #240710;
+  border: 1px solid rgba(244, 213, 181, 0.12);
+}
+
+.blou-auth-tab {
+  min-height: 38px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--blou-text-soft);
+  font-family: var(--font-family-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.blou-auth-tab--active {
+  background-color: var(--blou-sand);
+  color: var(--blou-ink);
+  font-weight: 700;
+}
+
+.blou-auth-tab:focus-visible {
+  outline: 2px solid var(--blou-cream);
+  outline-offset: 2px;
+}
+
+.blou-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.blou-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.blou-auth-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blou-blush);
+}
+
+.blou-role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.blou-role-btn {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 213, 181, 0.2);
+  background-color: #240710;
+  color: var(--blou-cream);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.blou-role-btn--active {
+  background-color: var(--blou-blush);
+  border-color: var(--blou-blush);
+  color: var(--blou-ink);
+}
+
+.blou-role-btn:focus-visible {
+  outline: 2px solid var(--blou-sand);
+  outline-offset: 2px;
+}
+
+.blou-role-btn__name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.blou-role-btn__domain {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.blou-auth-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 213, 181, 0.24);
+  background-color: #240710;
+  color: var(--blou-cream);
+  font-family: var(--font-family-sans);
+  font-size: 14px;
+  transition: border-color 0.15s ease;
+}
+
+.blou-auth-input::placeholder {
+  color: rgba(226, 192, 178, 0.5);
+}
+
+.blou-auth-input:focus-visible {
+  outline: 2px solid var(--blou-sand);
+  outline-offset: 2px;
+  border-color: var(--blou-sand);
+}
+
+.blou-auth-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffb8a8;
+}
+
+.blou-auth-inline-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.blou-auth-text-btn {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--blou-sand);
+  font-family: var(--font-family-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 4px;
+}
+
+.blou-auth-text-btn:hover {
+  color: var(--blou-cream);
+  text-decoration: underline;
+}
+
+.blou-auth-text-btn:focus-visible {
+  outline: 2px solid var(--blou-sand);
+  outline-offset: 3px;
+}
+
+.blou-auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--blou-text-soft);
+  cursor: pointer;
+}
+
+.blou-auth-check input {
+  margin-top: 3px;
+  accent-color: var(--blou-sand);
+  flex-shrink: 0;
+}
+
+.blou-auth-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: rgba(232, 188, 174, 0.12);
+  border: 1px solid rgba(232, 188, 174, 0.28);
+  font-size: 12.5px;
+  color: var(--blou-blush);
+}
+
+.blou-auth-submit {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 4px;
+}
+
+.blou-auth-footer-links {
+  border-top: 1px solid rgba(244, 213, 181, 0.12);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blou-auth-domain-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(226, 192, 178, 0.72);
+}
+
+.blou-auth-partner-link {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--blou-blush);
+}
+
+.blou-auth-partner-link:hover {
+  color: var(--blou-cream);
+  text-decoration: underline;
+}

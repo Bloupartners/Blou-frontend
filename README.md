@@ -1,48 +1,28 @@
-# Szammam Frontend
+# Blou Frontend — Multi-Domain Workspaces
 
-## Prerequisites
+Frontend aplikacji **Blou** podzielony na osobne domeny (npm workspaces):
 
-- **Node.js**: Version pinned in `.nvmrc` (run `nvm use` if using nvm)
-- **Package Manager**: `npm`
+| Folder | Pakiet | Port lokalny | Docelowa domena | Rola i zakres widoczności |
+| --- | --- | --- | --- | --- |
+| `landing/` | `@blou/landing` | `5173` | `blou.pl` | Strona główna, sekcje ofertowe, logowanie klienta/kuriera oraz rejestracja klienta |
+| `webapp/` | `@blou/webapp` | `5174` | `app.blou.pl` | Aplikacja klienta: menu, koszyk, własne zamówienia i profil (najbardziej ograniczony dostęp) |
+| `partners/` | `@blou/partners` | `5175` | `partners.blou.pl` | Prośba o dostęp partnera (weryfikacja umowy przez adminów) + panel restauracji z menu bocznym |
+| `driver/` | `@blou/driver` | `5176` | `driver.blou.pl` | Panel kuriera kampusowego: odbiór z lokalu i dostawa pod akademiki/wydziały |
 
-## Getting Started
-
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-## Layout & Responsive Behavior
-
-- **Desktop (`>= 768px`)**: Sticky top header (`AppHeader`) with horizontal navigation, centered `1120px` max-width content area (`PageContainer`), and footer (`AppFooter`).
-- **Mobile (`< 768px`)**: Compact top header with brand and Login button, paired with a fixed 5-tab bottom navigation bar (`MobileBottomNav`) for thumb-friendly access.
-
-## Design System Tokens
-
-- **Location**: All color, typography, spacing, and border-radius CSS custom properties live in `src/styles/tokens.css` and are imported globally via `src/index.css`.
-- **Color Ratio**: 60% Green (`--palette-green-*` for page canvas and primary brand), 30% Beige (`--palette-beige-*` for header, footer, and card surfaces), and 10% Purple (`--palette-purple-*` for primary CTAs and active navigation states).
-- **Typography**: `Plus Jakarta Sans` loaded in `index.html` and mapped to `--font-family-sans` and modular `--font-size-*` tokens.
-
-## Docker (Production Mode)
-
-The `Dockerfile` uses a multi-stage **production** build: it compiles the static bundle with Vite in a Node.js builder stage and serves the output with Nginx on port `80` (configured with SPA fallback routing in `nginx.conf`).
-
-### Build the Docker image
+## Uruchomienie lokalne
 
 ```bash
-docker build -t szammam-frontend .
+npm install
+npm run dev:landing
+npm run dev:webapp
+npm run dev:partners
+npm run dev:driver
 ```
 
-To point the build at a custom backend URL:
+## Weryfikacja
 
 ```bash
-docker build --build-arg VITE_API_BASE_URL=http://localhost:8080 -t szammam-frontend .
+npm run typecheck
+npm run lint
+npm run build
 ```
-
-### Run the container
-
-```bash
-docker run --rm -p 3000:80 szammam-frontend
-```
-
-Once running, open `http://localhost:3000` in your browser.
