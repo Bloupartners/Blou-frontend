@@ -7,10 +7,16 @@ export interface LogoProps {
   src?: string;
 }
 
-export function Logo({ to = '/' }: LogoProps) {
+export function Logo({ to = '/', variant = 'light' }: LogoProps) {
   return (
-    <Link to={to} className="site-logo" aria-label="Blou">
-      <span className="site-logo__wordmark">Blou</span>
+    <Link
+      to={to}
+      className={`site-logo ${variant === 'dark' ? 'site-logo--dark' : ''}`}
+      aria-label="Blou"
+    >
+      <span className="site-logo__wordmark" translate="no">
+        Blou
+      </span>
     </Link>
   );
 }

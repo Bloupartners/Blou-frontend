@@ -1,19 +1,27 @@
 :root {
-  /* Blou Brand & Surface Palette */
-  --bg-page: #36131d;
-  --bg-surface: #451926;
-  --bg-card-cream: #d5aa6b;
-  --bg-forest: #36131d;
-  --bg-forest-deep: #240b12;
-  --bg-charcoal: #240b12;
+  color-scheme: dark;
 
-  --blou-plum: #36131d;
-  --blou-plum-deep: #260c14;
-  --blou-sand: #d5aa6b;
-  --blou-sand-hover: #c59858;
-  --blou-blush: #f0bfb5;
-  --blou-cream: #f8f2e8;
-  --blou-ink: #2b0f17;
+  /* Blou Brand & Surface Palette */
+  --bg-page: #300b16;
+  --bg-surface: #48222b;
+  --bg-card-cream: #c1945d;
+  --bg-forest: #300b16;
+  --bg-forest-deep: #240710;
+  --bg-charcoal: #240710;
+
+  --blou-plum: #300b16;
+  --blou-plum-deep: #240710;
+  --blou-plum-card: #48222b;
+  --blou-sand: #c1945d;
+  --blou-sand-hover: #cf9f67;
+  --blou-blush: #e8bcae;
+  --blou-bronze: #8a5a2b;
+  --blou-bronze-hover: #754b22;
+  --blou-pill-cream: #ecd0aa;
+  --blou-pill-peach: #e8c7ab;
+  --blou-cream: #f4d5b5;
+  --blou-text-soft: #e2c0b2;
+  --blou-ink: #2b0b14;
   --blou-ink-muted: #5c3a44;
 
   --accent-lime: #d5aa6b;
@@ -88,6 +96,7 @@
 
   --font-family-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   --font-family-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-family-script: 'Lobster', 'Playfair Display', Georgia, cursive;
   --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --font-size-2xs: 0.6875rem;
