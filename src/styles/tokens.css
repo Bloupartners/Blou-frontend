@@ -1,64 +1,74 @@
 :root {
-  --bg-page: #faf8f2;
-  --bg-surface: #ffffff;
-  --bg-card-cream: #f4efe4;
-  --bg-forest: #1c4334;
-  --bg-forest-deep: #143326;
-  --bg-charcoal: #262b28;
+  /* Blou Brand & Surface Palette */
+  --bg-page: #36131d;
+  --bg-surface: #451926;
+  --bg-card-cream: #d5aa6b;
+  --bg-forest: #36131d;
+  --bg-forest-deep: #240b12;
+  --bg-charcoal: #240b12;
 
-  --accent-lime: #a7e426;
-  --accent-lime-hover: #96d318;
-  --accent-lime-active: #84be0d;
-  --accent-berry: #b8336a;
-  --accent-coral: #b8336a;
-  --accent-coral-hover: #9e2959;
-  --accent-coral-active: #841f48;
-  --accent-mint: #cde8dc;
+  --blou-plum: #36131d;
+  --blou-plum-deep: #260c14;
+  --blou-sand: #d5aa6b;
+  --blou-sand-hover: #c59858;
+  --blou-blush: #f0bfb5;
+  --blou-cream: #f8f2e8;
+  --blou-ink: #2b0f17;
+  --blou-ink-muted: #5c3a44;
 
-  --color-bg-light: #faf8f2;
-  --color-bg-dark: #143326;
-  --color-nav-forest: #1c4334;
-  --color-nav-forest-border: rgba(24, 32, 28, 0.12);
-  --color-surface-light: #ffffff;
-  --color-surface-dark: #1c4334;
-  --color-surface-tint: #f4efe4;
-  --color-surface-cream-pill: #f4efe4;
-  --color-surface-role-active: #f4efe4;
+  --accent-lime: #d5aa6b;
+  --accent-lime-hover: #c59858;
+  --accent-lime-active: #b38646;
+  --accent-berry: #f0bfb5;
+  --accent-coral: #d5aa6b;
+  --accent-coral-hover: #c59858;
+  --accent-coral-active: #b38646;
+  --accent-mint: #f0bfb5;
+
+  --color-bg-light: #36131d;
+  --color-bg-dark: #260c14;
+  --color-nav-forest: #36131d;
+  --color-nav-forest-border: rgba(248, 242, 232, 0.16);
+  --color-surface-light: #f8f2e8;
+  --color-surface-dark: #260c14;
+  --color-surface-tint: #f0bfb5;
+  --color-surface-cream-pill: #d5aa6b;
+  --color-surface-role-active: #f0bfb5;
 
   --color-pill-about-bg: transparent;
   --color-pill-how-bg: transparent;
   --color-pill-vendor-bg: transparent;
   --color-pill-contact-bg: transparent;
-  --color-pill-register-bg: #1c4334;
+  --color-pill-register-bg: #d5aa6b;
 
-  --color-cta-lime: #a7e426;
-  --color-cta-lime-hover: #96d318;
-  --color-cta-lime-active: #84be0d;
-  --color-hero-lime: #b8336a;
+  --color-cta-lime: #d5aa6b;
+  --color-cta-lime-hover: #c59858;
+  --color-cta-lime-active: #b38646;
+  --color-hero-lime: #f8f2e8;
 
-  --color-coral: #b8336a;
-  --color-coral-hover: #9e2959;
-  --color-coral-active: #841f48;
+  --color-coral: #d5aa6b;
+  --color-coral-hover: #c59858;
+  --color-coral-active: #b38646;
 
-  --color-turquoise: #1c4334;
-  --color-turquoise-hover: #143326;
+  --color-turquoise: #f0bfb5;
+  --color-turquoise-hover: #e2aba0;
 
-  --color-sky-blue: #cde8dc;
-  --color-promo-gradient: linear-gradient(135deg, #1c4334 0%, #143326 100%);
-  --color-backdrop-overlay: rgba(24, 32, 28, 0.55);
+  --color-sky-blue: #f0bfb5;
+  --color-promo-gradient: linear-gradient(135deg, #260c14 0%, #4b1b29 100%);
+  --color-backdrop-overlay: rgba(20, 6, 10, 0.72);
 
-  --color-text-ink: #18201c;
-  --color-text-muted: #5c6660;
-  --color-text-on-dark: #ffffff;
-  --color-text-on-lime: #162019;
-  --color-text-on-coral: #ffffff;
+  --color-text-ink: #f8f2e8;
+  --color-text-muted: rgba(248, 242, 232, 0.82);
+  --color-text-on-dark: #f8f2e8;
+  --color-text-on-lime: #2b0f17;
+  --color-text-on-coral: #2b0f17;
 
-  --color-border-light: rgba(24, 32, 28, 0.12);
-  --color-border-dark: rgba(255, 255, 255, 0.16);
-  --color-border-empty: rgba(24, 32, 28, 0.18);
-  --color-border-dark-subtle: rgba(255, 255, 255, 0.1);
+  --color-border-light: rgba(248, 242, 232, 0.16);
+  --color-border-dark: rgba(248, 242, 232, 0.14);
+  --color-border-empty: rgba(248, 242, 232, 0.32);
+  --color-border-dark-subtle: rgba(248, 242, 232, 0.1);
 
-  --color-bg: var(--bg-page);
+  --color-bg: var(--blou-plum);
   --color-surface: var(--bg-surface);
   --color-surface-elevated: var(--bg-surface);
   --color-border: var(--color-border-light);
@@ -69,14 +79,15 @@
   --color-text-on-brand: var(--color-text-on-dark);
   --color-text-on-accent: var(--color-text-on-coral);
 
-  --color-brand: var(--bg-forest);
-  --color-brand-hover: var(--bg-forest-deep);
-  --color-accent: var(--accent-berry);
-  --color-accent-hover: var(--color-coral-hover);
-  --color-accent-active: var(--color-coral-active);
-  --color-accent-subtle: var(--bg-card-cream);
+  --color-brand: var(--blou-plum);
+  --color-brand-hover: var(--blou-plum-deep);
+  --color-accent: var(--blou-sand);
+  --color-accent-hover: var(--blou-sand-hover);
+  --color-accent-active: var(--accent-lime-active);
+  --color-accent-subtle: rgba(213, 170, 107, 0.18);
 
   --font-family-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-family-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --font-size-2xs: 0.6875rem;
@@ -96,13 +107,13 @@
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
 
-  --line-height-hero: 1.02;
-  --line-height-heading: 1.12;
+  --line-height-hero: 1.06;
+  --line-height-heading: 1.14;
   --line-height-tight: 1.25;
   --line-height-snug: 1.4;
   --line-height-normal: 1.55;
 
-  --letter-spacing-tight: -0.03em;
+  --letter-spacing-tight: -0.025em;
   --letter-spacing-eyebrow: 0.08em;
 
   --header-height: 76px;
@@ -134,11 +145,11 @@
 }
 
 ::selection {
-  background-color: var(--accent-lime);
-  color: var(--color-text-on-lime);
+  background-color: var(--blou-sand);
+  color: var(--blou-ink);
 }
 
 ::-moz-selection {
-  background-color: var(--accent-lime);
-  color: var(--color-text-on-lime);
+  background-color: var(--blou-sand);
+  color: var(--blou-ink);
 }
