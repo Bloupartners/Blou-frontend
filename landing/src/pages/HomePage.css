@@ -1,0 +1,399 @@
+/* ===== Blou landing (mockup v2) ===== */
+.lp {
+  --lp-blue: #a9c2e2;
+  --lp-blue-text: #1c2a48;
+  --lp-navy: #0b1d51;
+  --lp-hero-gold: #f0cfae;
+  --lp-wine: #3a1220;
+  --lp-pink: #f2dad5;
+  --lp-cream: #f1e8d9;
+  --lp-card: #f6ebe1;
+  --lp-partner: #461626;
+
+  font-family: var(--font-family-sans);
+  overflow-x: clip;
+}
+
+.lp-container {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+
+/* ---------- Buttons ---------- */
+.lp-btn-blue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 26px;
+  border-radius: var(--radius-pill);
+  background-color: var(--lp-blue);
+  color: var(--lp-blue-text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(169, 194, 226, 0.25);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.lp-btn-blue--sm {
+  padding: 7px 16px;
+  font-size: 13px;
+}
+
+.lp-btn-blue:hover {
+  background-color: var(--lp-navy);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(31, 47, 92, 0.45);
+}
+
+.lp-btn-blue:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* ---------- Hero ---------- */
+.lp-hero {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 55% 45%, #46222a 0%, rgba(70, 34, 42, 0) 60%),
+    linear-gradient(180deg, #3a1220 0%, #33101c 55%, #280d16 100%);
+  color: var(--blou-cream);
+  padding-bottom: 64px;
+}
+
+.lp-header {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 22px 32px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+}
+
+.lp-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.lp-nav__link {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(244, 213, 181, 0.88);
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.lp-nav__link:hover {
+  color: #ffffff;
+}
+
+.lp-nav__link:focus-visible,
+.lp-header__login:focus-visible {
+  outline: 2px solid var(--lp-blue);
+  outline-offset: 4px;
+}
+
+.lp-header__logo {
+  display: flex;
+  justify-content: center;
+}
+
+.lp-header__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+}
+
+.lp-header__login {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--blou-cream);
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.lp-header__login:hover {
+  color: #ffffff;
+}
+
+.lp-hero__grid {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 36px 24px 0;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.lp-hero__title {
+  margin: 0 0 16px;
+  font-family: var(--font-family-display);
+  font-weight: 600;
+  font-size: clamp(38px, 4.4vw, 56px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--lp-hero-gold);
+}
+
+.lp-hero__lead {
+  margin: 0 0 28px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: rgba(244, 213, 181, 0.85);
+}
+
+.lp-hero__visual {
+  display: flex;
+  justify-content: center;
+}
+
+.lp-hero__img {
+  width: clamp(300px, 36vw, 470px);
+  height: auto;
+  filter: drop-shadow(0 26px 36px rgba(10, 2, 6, 0.55));
+}
+
+/* ---------- Pink section ---------- */
+.lp-pink {
+  background-color: var(--lp-pink);
+  padding: 72px 0 84px;
+  text-align: center;
+}
+
+.lp-h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-family-display);
+  font-weight: 500;
+  font-size: clamp(30px, 3.4vw, 40px);
+  color: var(--lp-wine);
+}
+
+.lp-h2--small {
+  font-size: clamp(26px, 2.8vw, 32px);
+  margin-bottom: 28px;
+}
+
+.lp-subtitle {
+  margin: 0 0 44px;
+  font-size: 16px;
+  color: #5b3440;
+}
+
+.lp-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  text-align: left;
+  isolation: isolate;
+}
+
+/* warm gold glows behind the glass cards */
+.lp-steps::before {
+  content: '';
+  position: absolute;
+  inset: 30% -4% -18% -4%;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side at 12% 60%, rgba(224, 160, 80, 0.55), transparent),
+    radial-gradient(closest-side at 50% 70%, rgba(224, 168, 96, 0.45), transparent),
+    radial-gradient(closest-side at 88% 60%, rgba(224, 160, 80, 0.5), transparent);
+  filter: blur(26px);
+}
+
+.lp-glass-card {
+  padding: 24px 22px 26px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 10px 30px rgba(120, 60, 50, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.lp-glass-card__title {
+  margin: 0 0 14px;
+  font-family: var(--font-family-display);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--lp-wine);
+}
+
+.lp-glass-card__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #5b3440;
+}
+
+/* ---------- Cream section ---------- */
+.lp-cream {
+  background-color: var(--lp-cream);
+  padding: 64px 0 72px;
+  text-align: center;
+}
+
+.lp-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  text-align: left;
+}
+
+.lp-menu-card {
+  background-color: var(--lp-card);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 10px 26px rgba(90, 40, 30, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lp-menu-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(90, 40, 30, 0.18);
+}
+
+.lp-menu-card__img {
+  display: block;
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+}
+
+.lp-menu-card__body {
+  padding: 14px 16px 16px;
+}
+
+.lp-menu-card__title {
+  margin: 0 0 4px;
+  font-family: var(--font-family-display);
+  font-weight: 500;
+  font-size: 20px;
+  color: var(--lp-wine);
+}
+
+.lp-menu-card__desc {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #6a4650;
+}
+
+.lp-menu-card__link {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lp-wine);
+  border-radius: 4px;
+}
+
+.lp-menu-card__link:hover {
+  text-decoration: underline;
+}
+
+.lp-menu-card__link:focus-visible {
+  outline: 2px solid var(--lp-wine);
+  outline-offset: 3px;
+}
+
+/* ---------- Partner CTA ---------- */
+.lp-partner {
+  margin-top: 56px;
+  padding: 36px 24px 34px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #4b1829 0%, #3f1322 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(60, 15, 30, 0.3);
+  text-align: center;
+}
+
+.lp-partner__title {
+  margin: 0 0 20px;
+  font-family: var(--font-family-display);
+  font-weight: 500;
+  font-size: clamp(24px, 2.6vw, 30px);
+  line-height: 1.25;
+  color: var(--blou-cream);
+}
+
+.lp-partner__btn {
+  display: inline-flex;
+  padding: 9px 22px;
+  border-radius: var(--radius-pill);
+  background-color: #f4eef2;
+  color: var(--lp-wine);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.lp-partner__btn:hover {
+  background-color: #ffffff;
+}
+
+.lp-partner__btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .lp-header {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .lp-nav {
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .lp-header__logo {
+    order: -1;
+  }
+
+  .lp-hero__grid {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .lp-steps,
+  .lp-menu-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .lp-steps,
+  .lp-menu-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn-blue,
+  .lp-menu-card,
+  .lp-partner__btn {
+    transition: none;
+  }
+
+  .lp-menu-card:hover {
+    transform: none;
+  }
+}

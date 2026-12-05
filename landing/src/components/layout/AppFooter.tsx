@@ -3,7 +3,7 @@ import './layout.css';
 
 export function AppFooter() {
   return (
-    <footer className="app-footer">
+    <footer id="kontakt" className="app-footer">
       <div className="app-footer__bar">
         <Logo to="/" />
 

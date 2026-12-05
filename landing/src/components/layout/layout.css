@@ -805,7 +805,7 @@
 }
 
 .app-footer {
-  background-color: var(--blou-plum-deep);
+  background-color: #261118;
   color: var(--blou-cream);
   border-top: 1px solid rgba(244, 213, 181, 0.1);
 }
