@@ -1,71 +1,16 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-
-export type PartnerProductCategory = 'Dania główne' | 'Zupy' | 'Wege' | 'Desery';
-export type BatchStatus = 'Zaplanowane' | 'W produkcji' | 'Gotowe';
-export type VerificationStatus = 'none' | 'pending' | 'approved';
-
-export interface PartnerProduct {
-  id: string;
-  name: string;
-  description: string;
-  category: PartnerProductCategory;
-  netPrice: number;
-  grossPrice: number;
-  stock: number;
-  pickupWindow: string;
-  status: 'Aktywne' | 'Szkic' | 'Niedostępne';
-}
-
-export interface ProductionBatch {
-  id: string;
-  code: string;
-  dishName: string;
-  portions: number;
-  dueTime: string;
-  status: BatchStatus;
-}
-
-export interface PartnerOrder {
-  id: string;
-  orderCode: string;
-  itemsSummary: string;
-  pickupWindow: string;
-  campusTarget: string;
-  total: number;
-  status: 'Nowe' | 'W przygotowaniu' | 'Wydane kurierowi';
-}
-
-export interface PartnerProfile {
-  companyName: string;
-  nip: string;
-  contactPerson: string;
-  contactEmail: string;
-  contactPhone: string;
-  pickupAddress: string;
-  contractNote: string;
-  verificationStatus: VerificationStatus;
-  submittedAt?: string;
-}
-
-interface PartnerContextValue {
-  isAuthenticated: boolean;
-  loginPartner: (email: string) => void;
-  logoutPartner: () => void;
-  profile: PartnerProfile;
-  submitAccessRequest: (
-    input: Omit<PartnerProfile, 'verificationStatus' | 'submittedAt'>
-  ) => void;
-  approvePreviewAccount: () => void;
-  updateProfile: (patch: Partial<PartnerProfile>) => void;
-  products: PartnerProduct[];
-  addProduct: (input: Omit<PartnerProduct, 'id' | 'status'>) => void;
-  updateProductStock: (productId: string, nextStock: number) => void;
-  batches: ProductionBatch[];
-  addBatch: (input: { dishName: string; portions: number; dueTime: string }) => void;
-  cycleBatchStatus: (batchId: string) => void;
-  orders: PartnerOrder[];
-  advanceOrderStatus: (orderId: string) => void;
-}
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  PartnerContext,
+  type BatchStatus,
+  type CourierStatus,
+  type PartnerCalendarEvent,
+  type PartnerContextValue,
+  type PartnerCourier,
+  type PartnerOrder,
+  type PartnerProduct,
+  type PartnerProfile,
+  type ProductionBatch,
+} from './partnerContextCore';
 
 const SESSION_KEY = 'blou.partners.auth';
 const PROFILE_KEY = 'blou.partners.profile';
@@ -175,6 +120,179 @@ const INITIAL_ORDERS: PartnerOrder[] = [
   },
 ];
 
+const INITIAL_COURIERS: PartnerCourier[] = [
+  {
+    id: 'cr-1',
+    name: 'Kamil Wiśniewski',
+    initials: 'KW',
+    vehicle: 'Rower elektryczny',
+    status: 'W trasie',
+    currentZone: 'DS Riviera · Wydział MiNI',
+    assignedOrder: '#BL-418',
+    eta: '12:22',
+    deliveriesToday: 9,
+    rating: 4.9,
+    phone: '+48 512 401 218',
+  },
+  {
+    id: 'cr-2',
+    name: 'Zuzanna Kowalczyk',
+    initials: 'ZK',
+    vehicle: 'Rower miejski',
+    status: 'Oczekuje na odbiór',
+    currentZone: 'Akademik Żaczek',
+    assignedOrder: '#BL-419',
+    eta: '12:35',
+    deliveriesToday: 7,
+    rating: 5.0,
+    phone: '+48 509 882 340',
+  },
+  {
+    id: 'cr-3',
+    name: 'Mateusz Zieliński',
+    initials: 'MZ',
+    vehicle: 'Skuter',
+    status: 'W trasie',
+    currentZone: 'Kampus Ochota · Biblioteka',
+    assignedOrder: '#BL-420',
+    eta: '12:18',
+    deliveriesToday: 11,
+    rating: 4.8,
+    phone: '+48 604 119 725',
+  },
+  {
+    id: 'cr-4',
+    name: 'Oliwia Kamińska',
+    initials: 'OK',
+    vehicle: 'Rower elektryczny',
+    status: 'Dostępny',
+    currentZone: 'Strefa Śródmieście',
+    assignedOrder: 'Brak przypisania',
+    eta: 'Natychmiast',
+    deliveriesToday: 6,
+    rating: 4.9,
+    phone: '+48 531 740 912',
+  },
+  {
+    id: 'cr-5',
+    name: 'Jakub Szymański',
+    initials: 'JS',
+    vehicle: 'Samochód kompaktowy',
+    status: 'Przerwa',
+    currentZone: 'Kampus Mokotów · SGGW',
+    assignedOrder: 'Powrót o 13:00',
+    eta: '13:00',
+    deliveriesToday: 5,
+    rating: 4.7,
+    phone: '+48 698 302 554',
+  },
+];
+
+const INITIAL_CALENDAR_EVENTS: PartnerCalendarEvent[] = [
+  {
+    id: 'ev-1',
+    date: '2026-12-04',
+    time: '12:00',
+    title: 'Pierogi ruskie · partia #P041',
+    location: 'Okno wydań A',
+    kind: 'Produkcja',
+    portions: 24,
+  },
+  {
+    id: 'ev-2',
+    date: '2026-12-05',
+    time: '12:30',
+    title: 'Odbiór kurierski · DS Riviera',
+    location: 'DS Riviera · Wydział MiNI',
+    kind: 'Odbiór kurierski',
+    courierName: 'Kamil Wiśniewski',
+  },
+  {
+    id: 'ev-3',
+    date: '2026-12-07',
+    time: '11:45',
+    title: 'Dostawa grupowa · Wydział Zarządzania',
+    location: 'Wydział Zarządzania UW',
+    kind: 'Dostawa grupowa',
+    portions: 32,
+    courierName: 'Jakub Szymański',
+  },
+  {
+    id: 'ev-4',
+    date: '2026-12-08',
+    time: '11:30',
+    title: 'Wypiek i pakowanie · Pierogi ruskie',
+    location: 'Kuchnia główna',
+    kind: 'Produkcja',
+    portions: 24,
+  },
+  {
+    id: 'ev-5',
+    date: '2026-12-08',
+    time: '12:15',
+    title: 'Odbiór zamówień #BL-418 i #BL-420',
+    location: 'DS Riviera · Kampus Ochota',
+    kind: 'Odbiór kurierski',
+    courierName: 'Kamil Wiśniewski, Mateusz Zieliński',
+  },
+  {
+    id: 'ev-6',
+    date: '2026-12-08',
+    time: '13:15',
+    title: 'Pakiet lunchowy · Samorząd Studentów',
+    location: 'Biblioteka Główna',
+    kind: 'Dostawa grupowa',
+    portions: 18,
+    courierName: 'Zuzanna Kowalczyk',
+  },
+  {
+    id: 'ev-7',
+    date: '2026-12-09',
+    time: '12:00',
+    title: 'Krem z pomidorów · partia #P042',
+    location: 'Kuchnia główna',
+    kind: 'Produkcja',
+    portions: 20,
+  },
+  {
+    id: 'ev-8',
+    date: '2026-12-10',
+    time: '12:40',
+    title: 'Odbiór popołudniowy · Akademik Żaczek',
+    location: 'Akademik Żaczek',
+    kind: 'Odbiór kurierski',
+    courierName: 'Zuzanna Kowalczyk',
+  },
+  {
+    id: 'ev-9',
+    date: '2026-12-11',
+    time: '13:00',
+    title: 'Piątkowe boxy bowl · SGGW',
+    location: 'Kampus Mokotów · SGGW',
+    kind: 'Dostawa grupowa',
+    portions: 26,
+    courierName: 'Jakub Szymański',
+  },
+  {
+    id: 'ev-10',
+    date: '2026-12-14',
+    time: '11:50',
+    title: 'Start tygodnia · Makaron z pesto',
+    location: 'Kuchnia główna',
+    kind: 'Produkcja',
+    portions: 30,
+  },
+  {
+    id: 'ev-11',
+    date: '2026-12-16',
+    time: '12:20',
+    title: 'Odbiór ekspresowy · Strefa Śródmieście',
+    location: 'Strefa Śródmieście',
+    kind: 'Odbiór kurierski',
+    courierName: 'Oliwia Kamińska',
+  },
+];
+
 function readInitialAuth(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -195,14 +313,14 @@ function readInitialProfile(): PartnerProfile {
   return DEFAULT_PROFILE;
 }
 
-const PartnerContext = createContext<PartnerContextValue | undefined>(undefined);
-
 export function PartnerProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(readInitialAuth);
   const [profile, setProfile] = useState<PartnerProfile>(readInitialProfile);
   const [products, setProducts] = useState<PartnerProduct[]>(INITIAL_PRODUCTS);
   const [batches, setBatches] = useState<ProductionBatch[]>(INITIAL_BATCHES);
   const [orders, setOrders] = useState<PartnerOrder[]>(INITIAL_ORDERS);
+  const [couriers, setCouriers] = useState<PartnerCourier[]>(INITIAL_COURIERS);
+  const [calendarEvents, setCalendarEvents] = useState<PartnerCalendarEvent[]>(INITIAL_CALENDAR_EVENTS);
 
   useEffect(() => {
     try {
@@ -320,6 +438,31 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const cycleCourierStatus = useCallback((courierId: string) => {
+    setCouriers((prev) =>
+      prev.map((courier) => {
+        if (courier.id !== courierId) return courier;
+        const next: CourierStatus =
+          courier.status === 'Dostępny'
+            ? 'Oczekuje na odbiór'
+            : courier.status === 'Oczekuje na odbiór'
+              ? 'W trasie'
+              : courier.status === 'W trasie'
+                ? 'Przerwa'
+                : 'Dostępny';
+        return { ...courier, status: next };
+      })
+    );
+  }, []);
+
+  const addCalendarEvent = useCallback((input: Omit<PartnerCalendarEvent, 'id'>) => {
+    const created: PartnerCalendarEvent = {
+      ...input,
+      id: `ev-${Date.now()}`,
+    };
+    setCalendarEvents((prev) => [...prev, created]);
+  }, []);
+
   const value = useMemo<PartnerContextValue>(
     () => ({
       isAuthenticated,
@@ -337,6 +480,10 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       cycleBatchStatus,
       orders,
       advanceOrderStatus,
+      couriers,
+      cycleCourierStatus,
+      calendarEvents,
+      addCalendarEvent,
     }),
     [
       isAuthenticated,
@@ -354,16 +501,12 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       cycleBatchStatus,
       orders,
       advanceOrderStatus,
+      couriers,
+      cycleCourierStatus,
+      calendarEvents,
+      addCalendarEvent,
     ]
   );
 
   return <PartnerContext.Provider value={value}>{children}</PartnerContext.Provider>;
-}
-
-export function usePartnerContext(): PartnerContextValue {
-  const ctx = useContext(PartnerContext);
-  if (!ctx) {
-    throw new Error('usePartnerContext must be used inside PartnerProvider');
-  }
-  return ctx;
 }

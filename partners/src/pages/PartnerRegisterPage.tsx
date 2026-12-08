@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { usePartnerContext } from '../context/PartnerContext';
+import { usePartnerContext } from '../context/partnerContextCore';
 
 interface RequestErrors {
   companyName?: string;

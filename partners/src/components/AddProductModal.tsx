@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { type PartnerProductCategory } from '../context/PartnerContext';
+import { type PartnerProductCategory } from '../context/partnerContextCore';
 
 export interface AddProductModalProps {
   open: boolean;

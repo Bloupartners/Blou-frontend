@@ -1,116 +1,119 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-
-export type DishCategory = 'Wszystkie' | 'Dania główne' | 'Zupy' | 'Wege' | 'Desery';
-
-export interface ClientDish {
-  id: string;
-  name: string;
-  description: string;
-  category: Exclude<DishCategory, 'Wszystkie'>;
-  vendorName: string;
-  pickupWindow: string;
-  price: number;
-  stock: number;
-}
-
-export interface CartItem {
-  dishId: string;
-  quantity: number;
-}
-
-export interface ClientOrder {
-  id: string;
-  pickupCode: string;
-  createdAt: string;
-  vendorName: string;
-  pickupPoint: string;
-  pickupTime: string;
-  status: 'Przyjęte' | 'W przygotowaniu' | 'W drodze' | 'Gotowe do odbioru';
-  items: { name: string; quantity: number; unitPrice: number }[];
-  total: number;
-}
-
-export interface ClientSession {
-  userName: string;
-  email: string;
-  defaultPickupPoint: string;
-}
-
-interface ClientContextValue {
-  session: ClientSession;
-  updateSession: (patch: Partial<ClientSession>) => void;
-  dishes: ClientDish[];
-  cart: CartItem[];
-  cartCount: number;
-  addToCart: (dishId: string) => void;
-  changeQuantity: (dishId: string, delta: number) => void;
-  placeOrder: (pickupPoint: string, pickupTime: string) => ClientOrder | null;
-  orders: ClientOrder[];
-}
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  ClientContext,
+  type AddToCartOptions,
+  type CartItem,
+  type ClientContextValue,
+  type ClientDish,
+  type ClientOrder,
+  type ClientSession,
+} from './clientContextCore';
 
 const SESSION_KEY = 'blou.webapp.session';
 const ORDERS_KEY = 'blou.webapp.orders';
 
 const INITIAL_DISHES: ClientDish[] = [
   {
-    id: 'pierogi-ruskie',
-    name: 'Pierogi ruskie',
-    description: 'Ręcznie lepione, z twarogiem, ziemniakami i cebulką.',
-    category: 'Dania główne',
-    vendorName: 'Bistro Sąsiedzkie',
-    pickupWindow: 'odbiór 12:00–14:00',
-    price: 24,
-    stock: 24,
-  },
-  {
-    id: 'krem-z-pomidorow',
-    name: 'Krem z pomidorów',
-    description: 'Pieczone pomidory, świeża bazylia i chrupiące grzanki.',
-    category: 'Zupy',
-    vendorName: 'Bistro Sąsiedzkie',
-    pickupWindow: 'odbiór 12:00–14:00',
-    price: 18,
-    stock: 20,
-  },
-  {
-    id: 'bowl-warzywny',
-    name: 'Bowl warzywny',
-    description: 'Sezonowe warzywa, kasza bulgur, edamame i sos tahini.',
-    category: 'Wege',
+    id: 'poke-bowl-losos',
+    name: 'Świeży Poke Bowl z łososiem',
+    badge: 'Bestseller',
+    shortDesc: 'Ryż, łosoś, awokado, edamame i świeże warzywa.',
+    detailDesc:
+      'Soczysty łosoś, kremowe awokado, ryż i chrupiące warzywa. Kolorowa miska, która robi dobry dzień.',
+    category: 'Bowle',
     vendorName: 'Zielony Talerz',
-    pickupWindow: 'odbiór 13:00–15:00',
-    price: 28,
-    stock: 12,
+    pickupWindow: '12:30–13:00',
+    price: 34,
+    stock: 22,
+    image: '/menu-bowle.jpg',
+    isVeg: true,
+    bases: ['Ryż', 'Mix sałat'],
+    sauces: ['sojowo-sezamowy', 'spicy mayo', 'imbirowo-limonkowy', 'bez sosu'],
   },
   {
-    id: 'makaron-z-pesto',
-    name: 'Makaron z pesto',
-    description: 'Świeże pesto bazyliowe, dojrzewający parmezan i pomidorki.',
-    category: 'Dania główne',
-    vendorName: 'Mała Italia',
-    pickupWindow: 'odbiór 12:00–15:00',
-    price: 32,
-    stock: 16,
-  },
-  {
-    id: 'kotlet-z-ziemniakami',
-    name: 'Kotlet z ziemniakami',
-    description: 'Domowy obiad studencki z ziemniakami z koperkiem i surówką dnia.',
-    category: 'Dania główne',
+    id: 'wrap-kurczak',
+    name: 'Wrap z kurczakiem i warzywami',
+    badge: 'Na większy głód',
+    shortDesc: 'Grillowany kurczak, chrupiące warzywa, kremowy sos.',
+    detailDesc:
+      'Ciepła tortilla wypełniona soczystym grillowanym kurczakiem, świeżą sałatą, pomidorem i ziołowym sosem.',
+    category: 'Wrapy',
     vendorName: 'Bistro Sąsiedzkie',
-    pickupWindow: 'odbiór 12:00–15:00',
-    price: 29,
-    stock: 14,
+    pickupWindow: '12:30–13:00',
+    price: 34,
+    stock: 18,
+    image: '/menu-wrapy.jpg',
+    isVeg: false,
+    bases: ['Tortilla pszenna', 'Tortilla pełnoziarnista'],
+    sauces: ['czosnkowy z ziołami', 'miodowo-musztardowy', 'łagodny jogurtowy'],
   },
   {
-    id: 'sernik-domowy',
-    name: 'Sernik domowy',
-    description: 'Kremowy sernik waniliowy z owocami sezonowymi.',
-    category: 'Desery',
+    id: 'bagietka-kurczak',
+    name: 'Bagietka z kurczakiem z grilla',
+    badge: 'Chrupiący klasyk',
+    shortDesc: 'Chrupiąca bagietka, kurczak, sałata i pomidor.',
+    detailDesc:
+      'Świeżo wypieczona chrupiąca bagietka rzemieślnicza z grillowanym kurczakiem, sałatą i soczystym pomidorem.',
+    category: 'Bagietki',
+    vendorName: 'Bistro Sąsiedzkie',
+    pickupWindow: '12:30–13:00',
+    price: 13,
+    stock: 24,
+    image: '/menu-bagietki.jpg',
+    isVeg: false,
+    bases: ['Bagietka pszenna', 'Bagietka wieloziarnista'],
+    sauces: ['pesto bazyliowe', 'sos majonezowo-ziołowy', 'masło czosnkowe'],
+  },
+  {
+    id: 'salatka-cezar',
+    name: 'Sałatka Cezar z kurczakiem',
+    badge: 'Lekki wybór',
+    shortDesc: 'Sałata, parmezan, grzanki i sos Cezar.',
+    detailDesc:
+      'Chrupiąca sałata rzymska, płatki parmezanu, złociste grzanki oraz klasyczny kremowy sos Cezar w osobnej miseczce.',
+    category: 'Sałatki',
+    vendorName: 'Zielony Talerz',
+    pickupWindow: '12:30–13:00',
+    price: 15,
+    stock: 16,
+    image: '/menu-salatki.jpg',
+    isVeg: true,
+    bases: ['Mix sałat rzymskich', 'Sałata z dodatkiem kaszy'],
+    sauces: ['sos Cezar', 'winegret ziołowy', 'oliwa z cytryną'],
+  },
+  {
+    id: 'kanapka-kurczak',
+    name: 'Kanapka z kurczakiem',
+    badge: 'Na małą przerwę',
+    shortDesc: 'Tostowane pieczywo, kurczak i świeże dodatki.',
+    detailDesc:
+      'Złociste pieczywo tostowe z warstwami kurczaka, jajka, świeżego pomidora, sałaty i delikatnie stopionego sera.',
+    category: 'Kanapki',
     vendorName: 'Cukiernia Kampus',
-    pickupWindow: 'odbiór 11:30–16:00',
-    price: 16,
-    stock: 9,
+    pickupWindow: '12:30–13:00',
+    price: 18,
+    stock: 14,
+    image: '/menu-kanapki.jpg',
+    isVeg: false,
+    bases: ['Pieczywo tostowe', 'Chleb na zakwasie'],
+    sauces: ['miodowo-musztardowy', 'łagodny pomidorowy', 'bez sosu'],
+  },
+  {
+    id: 'zestaw-sushi',
+    name: 'Zestaw Klasyczny (Mix) Sushi',
+    badge: 'Coś innego',
+    shortDesc: 'Rolki z łososiem i warzywami, sos sojowy.',
+    detailDesc:
+      'Starannie przygotowany zestaw rolek maki i uramaki z łososiem, ogórkiem, awokado, imbirem oraz sosem sojowym.',
+    category: 'Sushi',
+    vendorName: 'Sushi Kampus',
+    pickupWindow: '12:30–13:00',
+    price: 34,
+    stock: 12,
+    image: '/menu-sushi.jpg',
+    isVeg: true,
+    bases: ['Mix klasyczny (10 szt.)', 'Wariant Vege (10 szt.)'],
+    sauces: ['sojowy klasyczny', 'sojowy bezglutenowy', 'teriyaki'],
   },
 ];
 
@@ -119,23 +122,32 @@ const INITIAL_ORDERS: ClientOrder[] = [
     id: 'ord-4821',
     pickupCode: 'BL-4821',
     createdAt: 'Dzisiaj, 11:40',
-    vendorName: 'Bistro Sąsiedzkie',
-    pickupPoint: 'Akademik DS-1 · wejście główne',
+    vendorName: 'Zielony Talerz',
+    pickupPoint: 'Warszawa, Śródmieście',
     pickupTime: 'Dzisiaj, 12:30–13:00',
     status: 'W przygotowaniu',
     items: [
-      { name: 'Pierogi ruskie', quantity: 1, unitPrice: 24 },
-      { name: 'Krem z pomidorów', quantity: 1, unitPrice: 18 },
+      {
+        name: 'Świeży Poke Bowl z łososiem',
+        quantity: 1,
+        unitPrice: 34,
+        details: 'Ryż · sos sojowo-sezamowy',
+      },
+      { name: 'Bagietka z kurczakiem z grilla', quantity: 1, unitPrice: 13 },
     ],
-    total: 42,
+    total: 47,
   },
 ];
+
+function buildCartKey(dishId: string, base?: string, sauce?: string): string {
+  return `${dishId}::${base || ''}::${sauce || ''}`;
+}
 
 function readInitialSession(): ClientSession {
   const defaultSession: ClientSession = {
     userName: 'Jan Kowalski',
     email: 'jan@student.edu.pl',
-    defaultPickupPoint: 'Akademik DS-1 · wejście główne',
+    defaultPickupPoint: 'Warszawa, Śródmieście',
   };
 
   if (typeof window !== 'undefined') {
@@ -185,14 +197,22 @@ function readInitialOrders(): ClientOrder[] {
   return INITIAL_ORDERS;
 }
 
-const ClientContext = createContext<ClientContextValue | undefined>(undefined);
-
 export function ClientProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<ClientSession>(readInitialSession);
   const [dishes, setDishes] = useState<ClientDish[]>(INITIAL_DISHES);
   const [cart, setCart] = useState<CartItem[]>([
-    { dishId: 'pierogi-ruskie', quantity: 1 },
-    { dishId: 'krem-z-pomidorow', quantity: 1 },
+    {
+      key: buildCartKey('poke-bowl-losos', 'Ryż', 'sojowo-sezamowy'),
+      dishId: 'poke-bowl-losos',
+      quantity: 1,
+      base: 'Ryż',
+      sauce: 'sojowo-sezamowy',
+    },
+    {
+      key: buildCartKey('bagietka-kurczak'),
+      dishId: 'bagietka-kurczak',
+      quantity: 1,
+    },
   ]);
   const [orders, setOrders] = useState<ClientOrder[]>(readInitialOrders);
 
@@ -216,23 +236,35 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     setSession((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const addToCart = useCallback((dishId: string) => {
+  const addToCart = useCallback((dishId: string, options?: AddToCartOptions) => {
+    const qty = Math.max(1, Math.floor(options?.quantity ?? 1));
+    const key = buildCartKey(dishId, options?.base, options?.sauce);
+
     setCart((prev) => {
-      const found = prev.find((item) => item.dishId === dishId);
+      const found = prev.find((item) => item.key === key);
       if (found) {
         return prev.map((item) =>
-          item.dishId === dishId ? { ...item, quantity: item.quantity + 1 } : item
+          item.key === key ? { ...item, quantity: item.quantity + qty } : item
         );
       }
-      return [...prev, { dishId, quantity: 1 }];
+      return [
+        ...prev,
+        {
+          key,
+          dishId,
+          quantity: qty,
+          base: options?.base,
+          sauce: options?.sauce,
+        },
+      ];
     });
   }, []);
 
-  const changeQuantity = useCallback((dishId: string, delta: number) => {
+  const changeQuantity = useCallback((cartKey: string, delta: number) => {
     setCart((prev) =>
       prev
         .map((item) =>
-          item.dishId === dishId ? { ...item, quantity: item.quantity + delta } : item
+          item.key === cartKey ? { ...item, quantity: item.quantity + delta } : item
         )
         .filter((item) => item.quantity > 0)
     );
@@ -246,7 +278,13 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         .map((entry) => {
           const dish = dishes.find((d) => d.id === entry.dishId);
           if (!dish) return null;
-          return { name: dish.name, quantity: entry.quantity, unitPrice: dish.price };
+          const parts = [entry.base, entry.sauce ? `sos: ${entry.sauce}` : ''].filter(Boolean);
+          return {
+            name: dish.name,
+            quantity: entry.quantity,
+            unitPrice: dish.price,
+            details: parts.length > 0 ? parts.join(' · ') : undefined,
+          };
         })
         .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
@@ -271,9 +309,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       setOrders((prev) => [created, ...prev]);
       setDishes((prev) =>
         prev.map((dish) => {
-          const ordered = cart.find((c) => c.dishId === dish.id);
-          if (!ordered) return dish;
-          return { ...dish, stock: Math.max(0, dish.stock - ordered.quantity) };
+          const totalOrderedForDish = cart
+            .filter((c) => c.dishId === dish.id)
+            .reduce((sum, c) => sum + c.quantity, 0);
+          if (totalOrderedForDish <= 0) return dish;
+          return { ...dish, stock: Math.max(0, dish.stock - totalOrderedForDish) };
         })
       );
       setCart([]);
@@ -300,12 +340,4 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   );
 
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
-}
-
-export function useClientContext(): ClientContextValue {
-  const ctx = useContext(ClientContext);
-  if (!ctx) {
-    throw new Error('useClientContext must be used inside ClientProvider');
-  }
-  return ctx;
 }

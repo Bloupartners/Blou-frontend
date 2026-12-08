@@ -7,13 +7,15 @@
     "landing",
     "webapp",
     "partners",
-    "driver"
+    "driver",
+    "admin"
   ],
   "scripts": {
     "dev:landing": "npm -w @blou/landing run dev",
     "dev:webapp": "npm -w @blou/webapp run dev",
     "dev:partners": "npm -w @blou/partners run dev",
     "dev:driver": "npm -w @blou/driver run dev",
+    "dev:admin": "npm -w @blou/admin run dev",
     "build": "npm run build --workspaces",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
