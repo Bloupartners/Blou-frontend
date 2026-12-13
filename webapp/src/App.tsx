@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ClientProvider } from './context/ClientContext';
 import { type DishCategory, useClientContext } from './context/clientContextCore';
 import { ProductDetailView } from './pages/ProductDetailView';
-import './styles/webapp.css';
+import './styles/webappLandingTheme.css';
 
 type WebAppTab = 'menu' | 'orders' | 'profile';
 type SortMode = 'default' | 'price-asc' | 'price-desc';
