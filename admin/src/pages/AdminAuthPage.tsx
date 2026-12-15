@@ -86,7 +86,7 @@ export function AdminAuthPage() {
     <div className="adm-auth-shell">
       <header className="adm-auth-topbar">
         <a href={landingUrl} className="adm-brand-slot" aria-label="Blou Home">
-          <img src="/favicon.png?v=2" alt="Blou logo" width="32" height="32" className="adm-brand-logo" />
+          <img src="/blou-icon-v3.png" alt="Blou logo" width="32" height="32" className="adm-brand-logo" />
           <span className="adm-brand-text">
             <span className="adm-wordmark" translate="no">
               Blou
@@ -101,7 +101,7 @@ export function AdminAuthPage() {
         <div className="adm-auth-card" role="region" aria-labelledby="adm-auth-title">
           <div className="adm-auth-head">
             <img
-              src="/favicon.png?v=2"
+              src="/blou-icon-v3.png"
               alt="Blou crest"
               width="40"
               height="40"

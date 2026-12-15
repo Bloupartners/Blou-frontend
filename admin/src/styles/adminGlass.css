@@ -170,10 +170,10 @@ textarea:focus-visible {
 }
 
 .adm-auth-crest {
-  border-radius: 12px;
-  background-color: var(--adm-card-elevated);
-  border: 1px solid var(--adm-border);
-  padding: 4px;
+  border-radius: 50%;
+  background-color: transparent;
+  border: none;
+  padding: 0;
 }
 
 .adm-eyebrow {
@@ -439,9 +439,10 @@ textarea:focus-visible {
 .adm-brand-logo {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
-  background-color: var(--adm-blue);
-  padding: 3px;
+  border-radius: 50%;
+  background-color: transparent;
+  padding: 0;
+  border: none;
   flex-shrink: 0;
 }
 

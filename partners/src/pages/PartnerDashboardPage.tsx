@@ -553,7 +553,7 @@ export function PartnerDashboardPage() {
                         <div className="partners-batch-row__name">
                           <strong>{batch.dishName}</strong>
                           <span className="partners-batch-row__sep"> · </span>
-                          <span className="partners-batch-row__code">#{batch.code}</span>
+                          <span className="partners-batch-row__code">{batch.code}</span>
                         </div>
 
                         <div className="partners-batch-row__meta">
@@ -769,7 +769,7 @@ export function PartnerDashboardPage() {
                       <div className="partners-batch-row__name">
                         <strong>{batch.dishName}</strong>
                         <span className="partners-batch-row__sep"> · </span>
-                        <span className="partners-batch-row__code">#{batch.code}</span>
+                        <span className="partners-batch-row__code">{batch.code}</span>
                       </div>
                       <div className="partners-batch-row__meta">
                         {batch.portions} porcje · {batch.dueTime}

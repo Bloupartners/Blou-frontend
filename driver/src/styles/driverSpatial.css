@@ -140,9 +140,9 @@ input:focus-visible {
 }
 
 .drv-logo-badge {
-  border-radius: 9px;
-  background-color: var(--drv-gold);
-  padding: 3px;
+  border-radius: 50%;
+  background-color: transparent;
+  padding: 0;
   display: block;
 }
 

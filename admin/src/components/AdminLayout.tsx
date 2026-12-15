@@ -330,7 +330,7 @@ export function AdminLayout({ activeSection, onSelectSection, children }: AdminL
               className="adm-brand-slot"
               aria-label="Blou Admin Dashboard"
             >
-              <img src="/favicon.png?v=2" alt="Blou" width="30" height="30" className="adm-brand-logo" />
+              <img src="/blou-icon-v3.png" alt="Blou" width="30" height="30" className="adm-brand-logo" />
               <span className="adm-brand-text">
                 <span className="adm-wordmark" translate="no">
                   Blou
