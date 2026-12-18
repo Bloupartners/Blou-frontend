@@ -1,8 +1,9 @@
 export type AdminSection =
   | 'dashboard'
+  | 'fleet'
+  | 'data'
   | 'orders'
   | 'partners'
-  | 'data'
   | 'tasks'
   | 'messages'
   | 'updates';
@@ -58,11 +59,45 @@ export interface SaleRecord {
 export interface DriverSummary {
   id: string;
   name: string;
+  initials: string;
+  avatarColor: string;
+  vehicle: string;
   zone: string;
   completedToday: number;
   activeRuns: number;
   onTimeRate: string;
   status: 'On Shift' | 'Delivering' | 'Break';
+  etaMin: number;
+  distanceKm: number;
+  speedKmh: number;
+  currentOrderCode: string;
+  dropoffPoint: string;
+  mapX: number;
+  mapY: number;
+  routePath: string;
+}
+
+export interface HourlyOrderPoint {
+  hour: string;
+  orders: number;
+  peak?: boolean;
+}
+
+export interface DeliveryDurationBucket {
+  range: string;
+  pct: number;
+  orders: number;
+}
+
+export interface HubSlaMetric {
+  hub: string;
+  onTimePct: number;
+  avgMin: number;
+}
+
+export interface HeatmapRow {
+  day: string;
+  values: number[];
 }
 
 export interface AdminTask {
@@ -437,30 +472,211 @@ export const INITIAL_DRIVERS: DriverSummary[] = [
   {
     id: 'd-1',
     name: 'Marek Kowalski',
-    zone: 'DS-1 & Library',
+    initials: 'MK',
+    avatarColor: '#22C55E',
+    vehicle: 'E-Bike #04',
+    zone: 'DS-1 & Main Library',
     completedToday: 18,
     activeRuns: 2,
     onTimeRate: '99%',
     status: 'Delivering',
+    etaMin: 8,
+    distanceKm: 1.4,
+    speedKmh: 24,
+    currentOrderCode: 'BL-4838',
+    dropoffPoint: 'Akademik DS-1 · Gate B',
+    mapX: 390,
+    mapY: 210,
+    routePath: 'M 190 310 Q 285 245 390 210 T 555 155',
   },
   {
     id: 'd-2',
     name: 'Tomasz Zieliński',
+    initials: 'TZ',
+    avatarColor: '#38BDF8',
+    vehicle: 'Cargo Scooter #02',
     zone: 'Faculties Central',
     completedToday: 15,
     activeRuns: 1,
     onTimeRate: '97%',
-    status: 'On Shift',
+    status: 'Delivering',
+    etaMin: 11,
+    distanceKm: 2.1,
+    speedKmh: 31,
+    currentOrderCode: 'BL-4837',
+    dropoffPoint: 'Wydział Zarządzania',
+    mapX: 525,
+    mapY: 265,
+    routePath: 'M 320 355 Q 430 300 525 265 T 670 215',
   },
   {
     id: 'd-3',
     name: 'Piotr Majewski',
+    initials: 'PM',
+    avatarColor: '#F59E0B',
+    vehicle: 'E-Bike #09',
     zone: 'DS-3 & South Dorms',
-    completedToday: 12,
+    completedToday: 14,
     activeRuns: 2,
     onTimeRate: '98%',
     status: 'Delivering',
+    etaMin: 6,
+    distanceKm: 0.9,
+    speedKmh: 22,
+    currentOrderCode: 'BL-4836',
+    dropoffPoint: 'Akademik DS-3 · Lobby',
+    mapX: 280,
+    mapY: 165,
+    routePath: 'M 165 250 Q 220 205 280 165 T 435 120',
   },
+  {
+    id: 'd-4',
+    name: 'Karol Wiśniewski',
+    initials: 'KW',
+    avatarColor: '#A855F7',
+    vehicle: 'E-Bike #11',
+    zone: 'Electronics Campus',
+    completedToday: 16,
+    activeRuns: 1,
+    onTimeRate: '96%',
+    status: 'Delivering',
+    etaMin: 14,
+    distanceKm: 2.6,
+    speedKmh: 26,
+    currentOrderCode: 'BL-4835',
+    dropoffPoint: 'Wydział Elektroniki',
+    mapX: 615,
+    mapY: 175,
+    routePath: 'M 435 285 Q 520 225 615 175 T 735 135',
+  },
+  {
+    id: 'd-5',
+    name: 'Jakub Wójcik',
+    initials: 'JW',
+    avatarColor: '#EC4899',
+    vehicle: 'Cargo Trike #01',
+    zone: 'Central Kitchen Hub',
+    completedToday: 11,
+    activeRuns: 0,
+    onTimeRate: '95%',
+    status: 'On Shift',
+    etaMin: 0,
+    distanceKm: 0.4,
+    speedKmh: 0,
+    currentOrderCode: 'Standby',
+    dropoffPoint: 'Bistro Sąsiedzkie Hub',
+    mapX: 335,
+    mapY: 315,
+    routePath: 'M 250 345 Q 290 330 335 315',
+  },
+  {
+    id: 'd-6',
+    name: 'Dawid Kamiński',
+    initials: 'DK',
+    avatarColor: '#14B8A6',
+    vehicle: 'E-Bike #07',
+    zone: 'Main Library & Plaza',
+    completedToday: 13,
+    activeRuns: 1,
+    onTimeRate: '98%',
+    status: 'Delivering',
+    etaMin: 9,
+    distanceKm: 1.7,
+    speedKmh: 25,
+    currentOrderCode: 'BL-4834',
+    dropoffPoint: 'Biblioteka Główna',
+    mapX: 465,
+    mapY: 135,
+    routePath: 'M 330 225 Q 400 175 465 135 T 605 105',
+  },
+  {
+    id: 'd-7',
+    name: 'Szymon Lewandowski',
+    initials: 'SL',
+    avatarColor: '#FB923C',
+    vehicle: 'E-Scooter #05',
+    zone: 'North Dorms DS-2',
+    completedToday: 9,
+    activeRuns: 0,
+    onTimeRate: '94%',
+    status: 'Break',
+    etaMin: 0,
+    distanceKm: 0.2,
+    speedKmh: 0,
+    currentOrderCode: 'Break · 10m left',
+    dropoffPoint: 'Politechnika Charger Dock',
+    mapX: 215,
+    mapY: 280,
+    routePath: 'M 185 295 L 215 280',
+  },
+  {
+    id: 'd-8',
+    name: 'Bartosz Mazur',
+    initials: 'BM',
+    avatarColor: '#3B82F6',
+    vehicle: 'E-Bike #14',
+    zone: 'Politechnika Square',
+    completedToday: 17,
+    activeRuns: 1,
+    onTimeRate: '99%',
+    status: 'On Shift',
+    etaMin: 5,
+    distanceKm: 0.8,
+    speedKmh: 19,
+    currentOrderCode: 'BL-4833',
+    dropoffPoint: 'Kawa & Bagietka Pickup',
+    mapX: 505,
+    mapY: 325,
+    routePath: 'M 415 365 Q 460 345 505 325',
+  },
+];
+
+export const ORDERS_BY_HOUR: HourlyOrderPoint[] = [
+  { hour: '08', orders: 42 },
+  { hour: '09', orders: 74 },
+  { hour: '10', orders: 118 },
+  { hour: '11', orders: 196 },
+  { hour: '12', orders: 312, peak: true },
+  { hour: '13', orders: 294, peak: true },
+  { hour: '14', orders: 210 },
+  { hour: '15', orders: 164 },
+  { hour: '16', orders: 148 },
+  { hour: '17', orders: 189 },
+  { hour: '18', orders: 268, peak: true },
+  { hour: '19', orders: 236, peak: true },
+  { hour: '20', orders: 172 },
+  { hour: '21', orders: 112 },
+];
+
+export const DELIVERY_DURATION_BUCKETS: DeliveryDurationBucket[] = [
+  { range: '0-8m', pct: 18, orders: 262 },
+  { range: '8-12m', pct: 34, orders: 496 },
+  { range: '12-16m', pct: 29, orders: 423 },
+  { range: '16-20m', pct: 13, orders: 189 },
+  { range: '20m+', pct: 6, orders: 88 },
+];
+
+export const HUB_SLA_METRICS: HubSlaMetric[] = [
+  { hub: 'Akademik DS-1', onTimePct: 97.4, avgMin: 12.8 },
+  { hub: 'Wydział Zarządzania', onTimePct: 95.8, avgMin: 14.1 },
+  { hub: 'Biblioteka Główna', onTimePct: 96.2, avgMin: 13.4 },
+  { hub: 'Wydział Elektroniki', onTimePct: 91.5, avgMin: 15.9 },
+  { hub: 'Akademik DS-3', onTimePct: 94.3, avgMin: 14.6 },
+];
+
+export const ORDER_HEATMAP_HOURS = [
+  '08h', '09h', '10h', '11h', '12h', '13h', '14h', '15h',
+  '16h', '17h', '18h', '19h', '20h', '21h', '22h', '23h',
+];
+
+export const ORDER_HEATMAP_MATRIX: HeatmapRow[] = [
+  { day: 'Mon', values: [1, 1, 2, 3, 4, 4, 3, 2, 2, 3, 4, 3, 2, 2, 1, 1] },
+  { day: 'Tue', values: [1, 2, 2, 3, 4, 4, 3, 2, 2, 3, 4, 4, 3, 2, 1, 1] },
+  { day: 'Wed', values: [1, 2, 3, 4, 4, 4, 3, 3, 2, 3, 4, 4, 3, 2, 2, 1] },
+  { day: 'Thu', values: [1, 2, 3, 4, 4, 4, 4, 3, 3, 4, 4, 4, 3, 2, 2, 1] },
+  { day: 'Fri', values: [1, 2, 2, 3, 4, 4, 3, 2, 3, 4, 4, 4, 4, 3, 2, 1] },
+  { day: 'Sat', values: [0, 1, 1, 2, 3, 3, 3, 2, 2, 3, 4, 4, 3, 3, 2, 1] },
+  { day: 'Sun', values: [0, 1, 1, 2, 3, 3, 2, 2, 2, 3, 4, 4, 3, 2, 2, 1] },
 ];
 
 export const INITIAL_TASKS: AdminTask[] = [

@@ -1,595 +1,519 @@
 import { useMemo, useState } from 'react';
+import { useAdminAuth } from '../context/adminAuthCore';
 import { useAdminData } from '../context/adminDataCore';
-import { RANGE_SNAPSHOTS, type AdminSection, type TimeRange } from '../data/mockAdminData';
+import { useAdminTheme } from '../context/adminThemeCore';
+import {
+  ORDERS_BY_HOUR,
+  RANGE_SNAPSHOTS,
+  type AdminSection,
+} from '../data/mockAdminData';
 
 interface DashboardViewProps {
   onNavigate: (section: AdminSection) => void;
 }
 
-const CHART_SERIES: Record<
-  TimeRange,
-  { labels: string[]; primary: number[]; compare: number[]; yMax: number; yTicks: number[] }
-> = {
-  Week: {
-    labels: [
-      'Mon AM', 'Mon PM', 'Tue AM', 'Tue PM', 'Wed AM', 'Wed PM', 'Thu AM',
-      'Thu PM', 'Fri AM', 'Fri PM', 'Sat AM', 'Sat PM', 'Sun AM', 'Sun PM',
-    ],
-    primary: [4800, 5600, 6900, 6100, 7400, 6500, 9200, 8100, 11400, 9800, 8700, 10200, 9500, 11100],
-    compare: [4100, 4700, 5400, 5200, 6100, 5800, 7200, 6900, 8600, 7900, 7400, 8300, 8000, 8900],
-    yMax: 12000,
-    yTicks: [12000, 8000, 4000],
-  },
-  Month: {
-    labels: [
-      '1 Dec', '3 Dec', '5 Dec', '7 Dec', '9 Dec', '11 Dec', '13 Dec',
-      '15 Dec', '17 Dec', '19 Dec', '21 Dec', '23 Dec', '25 Dec', '27 Dec',
-    ],
-    primary: [16400, 21200, 24800, 19600, 22400, 28200, 25100, 31400, 35200, 29800, 27600, 33800, 31200, 37600],
-    compare: [14200, 16800, 19200, 17400, 18900, 22400, 21100, 24800, 26900, 25100, 23800, 27400, 26800, 30400],
-    yMax: 40000,
-    yTicks: [40000, 26000, 12000],
-  },
-  Quarter: {
-    labels: [
-      'Oct 1', 'Oct 8', 'Oct 15', 'Oct 22', 'Nov 1', 'Nov 8', 'Nov 15',
-      'Nov 22', 'Dec 1', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20', 'Dec 27',
-    ],
-    primary: [46000, 58200, 68400, 54200, 61800, 79200, 71400, 89600, 102400, 88200, 82400, 99800, 93200, 114800],
-    compare: [39000, 46500, 53200, 48800, 52400, 63400, 59800, 71200, 78400, 72800, 69400, 81200, 77400, 91200],
-    yMax: 120000,
-    yTicks: [120000, 80000, 40000],
-  },
-};
-
 function formatPln(amount: number): string {
   return `${Math.round(amount).toLocaleString('pl-PL')} zł`;
 }
 
-function buildSmoothPath(points: { x: number; y: number }[]): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const p0 = points[i];
-    const p1 = points[i + 1];
-    const cx = ((p0.x + p1.x) / 2).toFixed(1);
-    d += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-  }
-  return d;
+function formatTodayDate(): string {
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date());
 }
 
 export function DashboardView({ onNavigate }: DashboardViewProps) {
-  const { timeRange, setTimeRange, partners, adminOrders, moveOrderStage } = useAdminData();
+  const { session } = useAdminAuth();
+  const { timeRange, setTimeRange, partners, drivers, adminOrders, moveOrderStage } =
+    useAdminData();
+  const { activeTheme } = useAdminTheme();
 
-  const [showCompare, setShowCompare] = useState(true);
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [dispatchFilter, setDispatchFilter] = useState<'all' | 'to_pack' | 'shipped'>('all');
+  const [mapShowRoutes, setMapShowRoutes] = useState(true);
+  const [mapShowZones, setMapShowZones] = useState(true);
+  const [selectedDriverId, setSelectedDriverId] = useState<string>(drivers[0]?.id || 'd-1');
 
+  const firstName = session?.fullName.split(' ')[0] || 'Daniel';
   const snapshot = RANGE_SNAPSHOTS[timeRange];
   const progressPct = Math.min(100, Math.round((snapshot.revenue / snapshot.target) * 100));
-  const dailyAvg = Math.round(snapshot.revenue / (timeRange === 'Week' ? 7 : timeRange === 'Month' ? 28 : 84));
 
   const activePartners = useMemo(() => partners.filter((p) => p.status === 'Active'), [partners]);
-  const spotlightPartners = useMemo(() => {
-    const pending = partners.filter((p) => p.status !== 'Active');
-    return [...pending, ...activePartners].slice(0, 3);
-  }, [partners, activePartners]);
-
-  const toPackOrders = useMemo(
-    () => adminOrders.filter((o) => o.stage === 'to_pack'),
-    [adminOrders]
-  );
-  const packedCount = useMemo(
-    () => adminOrders.filter((o) => o.stage === 'packed').length,
-    [adminOrders]
-  );
-  const shippedCount = useMemo(
-    () => adminOrders.filter((o) => o.stage === 'shipped').length,
-    [adminOrders]
-  );
-  const inFlightCount = toPackOrders.length + packedCount + shippedCount;
-
-  const series = CHART_SERIES[timeRange];
-  const chartW = 640;
-  const chartH = 200;
-  const padL = 52;
-  const padR = 16;
-  const padT = 16;
-  const padB = 30;
-  const innerW = chartW - padL - padR;
-  const innerH = chartH - padT - padB;
-
-  const primaryPoints = useMemo(
-    () =>
-      series.primary.map((val, idx) => ({
-        x: padL + (idx / Math.max(1, series.primary.length - 1)) * innerW,
-        y: padT + (1 - val / series.yMax) * innerH,
-        val,
-        label: series.labels[idx],
-      })),
-    [series, innerW, innerH]
+  const deliveringDrivers = useMemo(
+    () => drivers.filter((d) => d.status === 'Delivering'),
+    [drivers]
   );
 
-  const comparePoints = useMemo(
-    () =>
-      series.compare.map((val, idx) => ({
-        x: padL + (idx / Math.max(1, series.compare.length - 1)) * innerW,
-        y: padT + (1 - val / series.yMax) * innerH,
-        val,
-      })),
-    [series, innerW, innerH]
+  const selectedDriver = useMemo(
+    () => drivers.find((d) => d.id === selectedDriverId) || drivers[0],
+    [drivers, selectedDriverId]
   );
 
-  const primaryPath = useMemo(() => buildSmoothPath(primaryPoints), [primaryPoints]);
-  const areaPath = useMemo(() => {
-    if (primaryPoints.length === 0) return '';
-    const last = primaryPoints[primaryPoints.length - 1];
-    const first = primaryPoints[0];
-    const bottomY = (padT + innerH).toFixed(1);
-    return `${primaryPath} L ${last.x.toFixed(1)} ${bottomY} L ${first.x.toFixed(1)} ${bottomY} Z`;
-  }, [primaryPath, primaryPoints, innerH]);
+  const dispatchList = useMemo(() => {
+    if (dispatchFilter === 'to_pack') {
+      return adminOrders.filter((o) => o.stage === 'to_pack').slice(0, 6);
+    }
+    if (dispatchFilter === 'shipped') {
+      return adminOrders.filter((o) => o.stage === 'packed' || o.stage === 'shipped').slice(0, 6);
+    }
+    return adminOrders.slice(0, 6);
+  }, [adminOrders, dispatchFilter]);
 
-  const comparePath = useMemo(() => buildSmoothPath(comparePoints), [comparePoints]);
-
-  const activePoint = hoveredIdx !== null ? primaryPoints[hoveredIdx] : primaryPoints[primaryPoints.length - 1];
-
-  const ringRadius = 38;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  const channelShares = useMemo(
-    () => [
-      {
-        label: 'Web app',
-        pct: 65,
-        amount: Math.round(snapshot.revenue * 0.65),
-        barClass: 'adm-channel-fill--blue',
-      },
-      {
-        label: 'Campus kiosks',
-        pct: 23,
-        amount: Math.round(snapshot.revenue * 0.23),
-        barClass: 'adm-channel-fill--cyan',
-      },
-      {
-        label: 'Partner direct',
-        pct: 12,
-        amount: Math.round(snapshot.revenue * 0.12),
-        barClass: 'adm-channel-fill--emerald',
-      },
-    ],
-    [snapshot.revenue]
+  const maxHourlyOrders = useMemo(
+    () => Math.max(...ORDERS_BY_HOUR.map((h) => h.orders), 1),
+    []
   );
+
+  const slaScore = 97.5;
+  const slaRadius = 35;
+  const slaCircumference = 2 * Math.PI * slaRadius;
+  const slaOffset = slaCircumference * (1 - slaScore / 100);
 
   return (
-    <div className="adm-v2-dash">
-      {/* Top 2-Column Split: KPIs + Chart (Left) | Goal Ring + Live Orders (Right) */}
-      <div className="adm-v2-top">
-        <div className="adm-v2-left">
-          {/* 3-Card KPI Strip with Mini Sparklines */}
-          <div className="adm-v2-kpis">
-            <article className="adm-glass-card adm-v2-kpi">
-              <div className="adm-v2-kpi__info">
-                <p className="adm-v2-kpi__label">Today&apos;s revenue</p>
-                <strong className="adm-v2-kpi__val">{formatPln(snapshot.revenue)}</strong>
-                <span className="adm-v2-kpi__delta adm-v2-kpi__delta--up">
-                  ↗ {snapshot.growthPct} vs previous
-                </span>
-              </div>
-              <svg viewBox="0 0 88 38" className="adm-spark" aria-hidden="true">
-                <path
-                  d="M2 28 C14 26, 20 18, 32 21 C44 24, 52 10, 66 13 C74 15, 80 6, 86 8"
-                  fill="none"
-                  stroke="#38BDF8"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </article>
-
-            <article className="adm-glass-card adm-v2-kpi">
-              <div className="adm-v2-kpi__info">
-                <p className="adm-v2-kpi__label">Total Sales / Orders</p>
-                <strong className="adm-v2-kpi__val">
-                  {snapshot.totalSales.toLocaleString('pl-PL')}
-                </strong>
-                <span className="adm-v2-kpi__delta adm-v2-kpi__delta--up">
-                  ↗ +18.6% vs previous
-                </span>
-              </div>
-              <svg viewBox="0 0 88 38" className="adm-spark" aria-hidden="true">
-                <path
-                  d="M2 30 C16 28, 22 22, 34 19 C48 16, 56 20, 68 11 C76 6, 82 9, 86 5"
-                  fill="none"
-                  stroke="#2B7FFF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </article>
-
-            <article className="adm-glass-card adm-v2-kpi">
-              <div className="adm-v2-kpi__info">
-                <p className="adm-v2-kpi__label">Active Clientele</p>
-                <strong className="adm-v2-kpi__val">
-                  {snapshot.activeClients.toLocaleString('pl-PL')}
-                </strong>
-                <span className="adm-v2-kpi__delta adm-v2-kpi__delta--emerald">
-                  • {activePartners.length} active partners
-                </span>
-              </div>
-              <svg viewBox="0 0 88 38" className="adm-spark" aria-hidden="true">
-                <path
-                  d="M2 24 C16 24, 24 14, 36 16 C48 18, 56 26, 68 17 C76 11, 82 14, 86 10"
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </article>
-          </div>
-
-          {/* Interactive Revenue Spline Chart Card */}
-          <section className="adm-glass-card adm-v2-chart-card" aria-label="Revenue trend chart">
-            <div className="adm-v2-chart-head">
-              <div>
-                <h2 className="adm-v2-card-title">Revenue</h2>
-                <p className="adm-v2-card-sub">
-                  Select the date range • {activePoint?.label}:{' '}
-                  <strong>{formatPln(activePoint?.val ?? snapshot.revenue)}</strong>
-                </p>
-              </div>
-
-              <div className="adm-v2-chart-controls">
-                <div className="adm-range-seg" role="group" aria-label="Chart date range">
-                  {(
-                    [
-                      { key: 'Week', label: 'This week' },
-                      { key: 'Month', label: 'This month' },
-                      { key: 'Quarter', label: 'Quarter' },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => setTimeRange(item.key)}
-                      className={`adm-range-btn ${
-                        timeRange === item.key ? 'adm-range-btn--active' : ''
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  aria-pressed={showCompare}
-                  onClick={() => setShowCompare((c) => !c)}
-                  className={`adm-compare-btn ${showCompare ? 'adm-compare-btn--active' : ''}`}
-                >
-                  Compare
-                </button>
-              </div>
-            </div>
-
-            <div className="adm-v2-svg-wrap">
-              <svg viewBox={`0 0 ${chartW} ${chartH}`} className="adm-v2-svg" role="img" aria-label="Revenue spline area chart">
-                <defs>
-                  <linearGradient id="blouBlueArea" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#2B7FFF" stopOpacity="0.4" />
-                    <stop offset="100%" stopColor="#2B7FFF" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
-
-                {series.yTicks.map((tick) => {
-                  const y = padT + (1 - tick / series.yMax) * innerH;
-                  return (
-                    <g key={tick}>
-                      <line
-                        x1={padL}
-                        y1={y}
-                        x2={chartW - padR}
-                        y2={y}
-                        stroke="rgba(255,255,255,0.08)"
-                        strokeDasharray="4 4"
-                      />
-                      <text
-                        x={padL - 10}
-                        y={y + 4}
-                        textAnchor="end"
-                        className="adm-chart-axis-text"
-                      >
-                        {Math.round(tick / 1000)}k
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {showCompare && (
-                  <path
-                    d={comparePath}
-                    fill="none"
-                    stroke="rgba(56, 189, 248, 0.5)"
-                    strokeWidth="2"
-                    strokeDasharray="5 5"
-                  />
-                )}
-
-                {hoveredIdx !== null && activePoint && (
-                  <line
-                    x1={activePoint.x}
-                    y1={padT}
-                    x2={activePoint.x}
-                    y2={padT + innerH}
-                    stroke="rgba(56, 189, 248, 0.35)"
-                    strokeDasharray="3 3"
-                  />
-                )}
-
-                <path d={areaPath} fill="url(#blouBlueArea)" />
-                <path
-                  d={primaryPath}
-                  fill="none"
-                  stroke="#38BDF8"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  className="adm-chart-line-glow"
-                />
-
-                {primaryPoints.map((pt, idx) => {
-                  const isActive = hoveredIdx === idx;
-                  const showLabel = idx % 2 === 0 || idx === primaryPoints.length - 1;
-                  return (
-                    <g key={pt.label}>
-                      {showLabel && (
-                        <text
-                          x={pt.x}
-                          y={chartH - 8}
-                          textAnchor="middle"
-                          className="adm-chart-axis-text"
-                        >
-                          {pt.label}
-                        </text>
-                      )}
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r={isActive ? 5.5 : 3.2}
-                        fill={isActive ? '#FFFFFF' : '#38BDF8'}
-                        stroke="#2B7FFF"
-                        strokeWidth="2"
-                        style={{ cursor: 'pointer' }}
-                        onMouseEnter={() => setHoveredIdx(idx)}
-                        onMouseLeave={() => setHoveredIdx(null)}
-                      />
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-          </section>
+    <div className="adm-cmd-dash">
+      {/* Command Greeting Header matching video 00:04 */}
+      <div className="adm-cmd-hero-head">
+        <div>
+          <h1 className="adm-greeting-h1">Good afternoon, {firstName}</h1>
+          <p className="adm-greeting-sub">
+            {formatTodayDate()} · Warsaw Campus Network · {activePartners.length} active partners
+          </p>
         </div>
 
-        {/* Right Column: Goal Ring + Live Orders */}
-        <div className="adm-v2-right">
-          <section className="adm-glass-card adm-v2-goal-card" aria-label="December goal">
-            <div className="adm-v2-goal-head">
-              <div>
-                <h2 className="adm-v2-card-title">December goal</h2>
-                <p className="adm-v2-card-sub">Sales target</p>
-              </div>
-              <span className="adm-v2-dot-btn" aria-hidden="true">
-                •••
-              </span>
-            </div>
-
-            <div className="adm-v2-goal-body">
-              <div className="adm-goal-ring-wrap">
-                <svg viewBox="0 0 96 96" className="adm-goal-svg" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="goalStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#38BDF8" />
-                      <stop offset="100%" stopColor="#2B7FFF" />
-                    </linearGradient>
-                  </defs>
-                  <circle
-                    cx="48"
-                    cy="48"
-                    r={ringRadius}
-                    fill="none"
-                    stroke="rgba(255,255,255,0.09)"
-                    strokeWidth="9"
-                  />
-                  <circle
-                    cx="48"
-                    cy="48"
-                    r={ringRadius}
-                    fill="none"
-                    stroke="url(#goalStroke)"
-                    strokeWidth="9"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCircumference}
-                    strokeDashoffset={ringOffset}
-                    transform="rotate(-90 48 48)"
-                  />
-                </svg>
-                <div className="adm-goal-center">
-                  <strong>{progressPct}%</strong>
-                  <span>of goal</span>
-                </div>
-              </div>
-
-              <dl className="adm-goal-stats">
-                <div>
-                  <dt>Reached</dt>
-                  <dd>{formatPln(snapshot.revenue)}</dd>
-                </div>
-                <div>
-                  <dt>Daily average</dt>
-                  <dd>{formatPln(dailyAvg)}</dd>
-                </div>
-                <div>
-                  <dt>Target</dt>
-                  <dd>{formatPln(snapshot.target)}</dd>
-                </div>
-              </dl>
-            </div>
-          </section>
-
-          <section className="adm-glass-card adm-v2-live-card" aria-label="Live orders telemetry">
-            <div className="adm-live-badge-row">
-              <span className="adm-live-dot" aria-hidden="true" />
-              <span className="adm-live-label">Live orders</span>
-            </div>
-
-            <div className="adm-live-count-row">
-              <strong className="adm-live-num">{inFlightCount}</strong>
-              <span>in transit &amp; kitchen</span>
-            </div>
-
-            <div className="adm-live-pills">
-              <span>{toPackOrders.length} To pack</span>
-              <span>{packedCount} Packed</span>
-              <span>{shippedCount} Shipped</span>
-            </div>
-
-            <svg viewBox="0 0 240 46" className="adm-live-wave" aria-hidden="true" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="liveWaveArea" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#2B7FFF" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M0 34 C28 32, 42 18, 72 22 C102 26, 124 8, 156 14 C188 20, 208 6, 240 10 L240 46 L0 46 Z"
-                fill="url(#liveWaveArea)"
-              />
-              <path
-                d="M0 34 C28 32, 42 18, 72 22 C102 26, 124 8, 156 14 C188 20, 208 6, 240 10"
-                fill="none"
-                stroke="#38BDF8"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-            </svg>
-
-            <div className="adm-live-foot">
-              <span>Top origin</span>
-              <strong>Dorm DS-1 · {activePartners.length} partners</strong>
-            </div>
-          </section>
+        <div className="adm-range-seg" role="group" aria-label="Dashboard time range">
+          {(['Week', 'Month', 'Quarter'] as const).map((range) => (
+            <button
+              key={range}
+              type="button"
+              onClick={() => setTimeRange(range)}
+              className={`adm-range-btn ${timeRange === range ? 'adm-range-btn--active' : ''}`}
+            >
+              {range}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Bottom 3-Column Row: Packing Queue | Active Partners | Where Sales Came From */}
-      <div className="adm-v2-bottom">
-        {/* 1. Packing Queue */}
-        <section className="adm-glass-card adm-v2-list-card" aria-label="Packing queue">
+      {/* Top 3-Column Bento Grid: Hero Theme Revenue Card | Isometric 3D Map | Dispatch Feed */}
+      <div className="adm-bento-top">
+        {/* 1. Luminous Theme-Colored Hero Revenue Card */}
+        <article
+          className="adm-hero-accent-card"
+          style={{
+            background: activeTheme.heroGradient,
+            color: activeTheme.heroInk,
+          }}
+        >
+          <div className="adm-hero-accent-card__top">
+            <span className="adm-hero-eyebrow">TODAY&apos;S REVENUE</span>
+            <span className="adm-hero-delta-pill">{snapshot.growthPct}</span>
+          </div>
+
+          <strong className="adm-hero-amount adm-num">{formatPln(snapshot.revenue)}</strong>
+          <p className="adm-hero-sub">
+            Target {formatPln(snapshot.target)} · {progressPct}% reached
+          </p>
+
+          <svg viewBox="0 0 240 62" className="adm-hero-spark" aria-hidden="true">
+            <path
+              d="M4 50 C28 48, 44 30, 74 34 C104 38, 126 16, 158 22 C188 28, 212 10, 236 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              opacity="0.88"
+            />
+            <circle cx="236" cy="12" r="4.5" fill="currentColor" />
+          </svg>
+
+          <div className="adm-hero-stats-grid">
+            <div>
+              <span>Total Sales / Orders</span>
+              <strong className="adm-num">{snapshot.totalSales.toLocaleString('pl-PL')}</strong>
+            </div>
+            <div>
+              <span>Active Clientele</span>
+              <strong className="adm-num">{snapshot.activeClients.toLocaleString('pl-PL')}</strong>
+            </div>
+            <div>
+              <span>Active Partners</span>
+              <strong className="adm-num">{activePartners.length}</strong>
+            </div>
+          </div>
+        </article>
+
+        {/* 2. Dark Isometric 3D Campus Operations Map Card */}
+        <section
+          className="adm-glass-card adm-iso-map-card"
+          aria-label="Campus live isometric delivery map"
+        >
+          <div className="adm-iso-map-head">
+            <div className="adm-iso-map-title">
+              <span className="adm-live-dot" aria-hidden="true" />
+              <strong>Live Campus Telemetry</strong>
+              <span>{deliveringDrivers.length} active runs</span>
+            </div>
+
+            <div className="adm-map-layer-pills">
+              <button
+                type="button"
+                aria-pressed={mapShowRoutes}
+                onClick={() => setMapShowRoutes((v) => !v)}
+                className={`adm-map-pill ${mapShowRoutes ? 'adm-map-pill--active' : ''}`}
+              >
+                Routes
+              </button>
+              <button
+                type="button"
+                aria-pressed={mapShowZones}
+                onClick={() => setMapShowZones((v) => !v)}
+                className={`adm-map-pill ${mapShowZones ? 'adm-map-pill--active' : ''}`}
+              >
+                Zones
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('fleet')}
+                className="adm-glass-link-btn"
+              >
+                Open Fleet →
+              </button>
+            </div>
+          </div>
+
+          <div className="adm-iso-map-stage">
+            <svg
+              viewBox="0 0 640 280"
+              className="adm-iso-svg"
+              role="img"
+              aria-label="3D isometric campus map with live drivers"
+            >
+              <defs>
+                <pattern id="isoDashGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path
+                    d="M 32 0 L 0 0 0 32"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.035)"
+                    strokeWidth="1"
+                  />
+                </pattern>
+              </defs>
+              <rect width="640" height="280" fill="url(#isoDashGrid)" />
+
+              {/* Isometric Campus Street Axes */}
+              <path
+                d="M 40 210 L 310 75 L 595 190 L 320 265 Z"
+                fill="rgba(255,255,255,0.025)"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="1.2"
+              />
+              <path
+                d="M 95 160 L 520 110 M 195 235 L 445 80"
+                fill="none"
+                stroke="rgba(255,255,255,0.06)"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
+
+              {/* Isometric 3D extruded campus buildings */}
+              {[
+                { x: 155, y: 122, w: 48, h: 36, tag: 'DS-1' },
+                { x: 265, y: 145, w: 62, h: 46, tag: 'Library' },
+                { x: 375, y: 105, w: 54, h: 38, tag: 'Bistro Hub' },
+                { x: 465, y: 165, w: 52, h: 40, tag: 'Electronics' },
+                { x: 215, y: 195, w: 46, h: 30, tag: 'DS-3' },
+              ].map((b) => (
+                <g key={b.tag}>
+                  <polygon
+                    points={`${b.x},${b.y} ${b.x + b.w * 0.6},${b.y - 14} ${b.x + b.w},${b.y + 4} ${b.x + b.w * 0.4},${b.y + 18}`}
+                    fill="rgba(255,255,255,0.09)"
+                    stroke="rgba(255,255,255,0.16)"
+                    strokeWidth="1"
+                  />
+                  <polygon
+                    points={`${b.x},${b.y} ${b.x + b.w * 0.4},${b.y + 18} ${b.x + b.w * 0.4},${b.y + 18 + b.h * 0.5} ${b.x},${b.y + b.h * 0.5}`}
+                    fill="rgba(255,255,255,0.045)"
+                  />
+                  <polygon
+                    points={`${b.x + b.w * 0.4},${b.y + 18} ${b.x + b.w},${b.y + 4} ${b.x + b.w},${b.y + 4 + b.h * 0.5} ${b.x + b.w * 0.4},${b.y + 18 + b.h * 0.5}`}
+                    fill="rgba(255,255,255,0.065)"
+                  />
+                  {mapShowZones && (
+                    <text x={b.x + 8} y={b.y - 18} className="adm-iso-label">
+                      {b.tag}
+                    </text>
+                  )}
+                </g>
+              ))}
+
+              {/* Active route arcs */}
+              {mapShowRoutes && (
+                <g>
+                  <path
+                    d="M 180 125 Q 250 100 300 148 T 490 170"
+                    fill="none"
+                    stroke="var(--adm-accent)"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 398 112 Q 335 160 238 198"
+                    fill="none"
+                    stroke="rgba(var(--adm-accent-rgb), 0.45)"
+                    strokeWidth="2"
+                    strokeDasharray="5 5"
+                  />
+                </g>
+              )}
+
+              {/* Clickable live courier nodes */}
+              {[
+                { id: 'd-1', x: 255, y: 118, initials: 'MK' },
+                { id: 'd-2', x: 358, y: 152, initials: 'TZ' },
+                { id: 'd-3', x: 242, y: 194, initials: 'PM' },
+                { id: 'd-4', x: 478, y: 168, initials: 'KW' },
+              ].map((pin) => {
+                const isSel = selectedDriver?.id === pin.id;
+                return (
+                  <g
+                    key={pin.id}
+                    transform={`translate(${pin.x}, ${pin.y})`}
+                    onClick={() => setSelectedDriverId(pin.id)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    {isSel && (
+                      <circle
+                        r="18"
+                        fill="rgba(var(--adm-accent-rgb), 0.25)"
+                        stroke="var(--adm-accent)"
+                        strokeWidth="1.5"
+                      />
+                    )}
+                    <circle
+                      r={isSel ? 11 : 9}
+                      fill={isSel ? 'var(--adm-accent)' : '#141920'}
+                      stroke="var(--adm-accent)"
+                      strokeWidth="2"
+                    />
+                    <text
+                      y="3"
+                      textAnchor="middle"
+                      fontSize="8"
+                      fontWeight="800"
+                      fill={isSel ? 'var(--adm-accent-ink)' : '#FFFFFF'}
+                    >
+                      {pin.initials}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            {selectedDriver && (
+              <div className="adm-iso-chip-overlay">
+                <span className="adm-live-dot" aria-hidden="true" />
+                <span>
+                  <strong>{selectedDriver.name}</strong> · {selectedDriver.dropoffPoint} ·{' '}
+                  {selectedDriver.etaMin > 0 ? `${selectedDriver.etaMin}m ETA` : 'On standby'}
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 3. Right Dispatch Feed Card */}
+        <section className="adm-glass-card adm-dispatch-card" aria-label="Live order dispatch feed">
           <div className="adm-v2-card-head">
             <div>
-              <h2 className="adm-v2-card-title">Packing queue</h2>
-              <p className="adm-v2-card-sub">Currently awaiting packing</p>
+              <h2 className="adm-v2-card-title">Dispatch</h2>
+              <p className="adm-v2-card-sub">Real-time kitchen &amp; rider stream</p>
             </div>
             <button type="button" onClick={() => onNavigate('orders')} className="adm-glass-link-btn">
               Board →
             </button>
           </div>
 
-          <div className="adm-queue-list">
-            {toPackOrders.slice(0, 3).map((order) => (
-              <div key={order.id} className="adm-queue-row">
-                <div className="adm-queue-main">
+          <div className="adm-dispatch-tabs">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'to_pack', label: 'To pack' },
+                { id: 'shipped', label: 'In transit' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setDispatchFilter(item.id)}
+                className={`adm-chip ${dispatchFilter === item.id ? 'adm-chip--active' : ''}`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="adm-dispatch-list">
+            {dispatchList.map((order) => (
+              <div key={order.id} className="adm-dispatch-row">
+                <div className="adm-dispatch-row__main">
                   <span className="adm-order-avatar" aria-hidden="true">
                     {order.customerInitials}
                   </span>
-                  <div>
+                  <div className="adm-dispatch-row__text">
                     <strong>
                       {order.orderCode} · {order.customerName}
                     </strong>
                     <span>
-                      {order.items.length} items · {order.partnerName}
+                      {order.partnerName} · {order.placedLabel}
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => moveOrderStage(order.id, 'packed')}
-                  className="adm-pack-btn"
-                >
-                  Pack
-                </button>
+
+                <div className="adm-dispatch-row__end">
+                  <strong className="adm-num">{order.total} zł</strong>
+                  {order.stage === 'to_pack' ? (
+                    <button
+                      type="button"
+                      onClick={() => moveOrderStage(order.id, 'packed')}
+                      className="adm-pack-btn"
+                    >
+                      Pack
+                    </button>
+                  ) : (
+                    <span className="adm-dispatch-stage-tag">{order.stage.replace('_', ' ')}</span>
+                  )}
+                </div>
               </div>
             ))}
-            {toPackOrders.length === 0 && (
-              <p className="adm-v2-card-sub">All orders packed! Check Packing board.</p>
-            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Bottom 3-Column Row: SLA Gauge & Partners | Orders by Hour | Drivers in Flight */}
+      <div className="adm-bento-bottom">
+        {/* 1. Delivery Score / SLA Radial Ring */}
+        <section className="adm-glass-card adm-sla-card" aria-label="Delivery SLA score">
+          <div className="adm-v2-card-head">
+            <div>
+              <h2 className="adm-v2-card-title">Delivery Score</h2>
+              <p className="adm-v2-card-sub">On-time &amp; partner quality</p>
+            </div>
+            <span className="adm-sla-star">4.9 ★</span>
+          </div>
+
+          <div className="adm-sla-body">
+            <div className="adm-goal-ring-wrap">
+              <svg viewBox="0 0 96 96" className="adm-goal-svg" aria-hidden="true">
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={slaRadius}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.08)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={slaRadius}
+                  fill="none"
+                  stroke="var(--adm-accent)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={slaCircumference}
+                  strokeDashoffset={slaOffset}
+                  transform="rotate(-90 48 48)"
+                />
+              </svg>
+              <div className="adm-goal-center">
+                <strong className="adm-num">{slaScore}%</strong>
+                <span>on-time</span>
+              </div>
+            </div>
+
+            <dl className="adm-goal-stats">
+              <div>
+                <dt>Avg ETA</dt>
+                <dd className="adm-num">14.1 min</dd>
+              </div>
+              <div>
+                <dt>Avg Order</dt>
+                <dd className="adm-num">{snapshot.avgOrderValue.toFixed(2)} zł</dd>
+              </div>
+              <div>
+                <dt>Pending Contracts</dt>
+                <dd className="adm-num">
+                  {partners.filter((p) => p.status !== 'Active').length} partners
+                </dd>
+              </div>
+            </dl>
           </div>
         </section>
 
-        {/* 2. Active Partners */}
-        <section className="adm-glass-card adm-v2-list-card" aria-label="Active Partners">
+        {/* 2. Orders by Hour Vertical Bar Chart */}
+        <section className="adm-glass-card adm-hourly-card" aria-label="Orders by hour">
           <div className="adm-v2-card-head">
             <div>
-              <h2 className="adm-v2-card-title">Active Partners</h2>
-              <p className="adm-v2-card-sub">Contract &amp; operations queue</p>
+              <h2 className="adm-v2-card-title">Orders by Hour</h2>
+              <p className="adm-v2-card-sub">Peak windows: 12:00 &amp; 18:00 campus rush</p>
             </div>
-            <button type="button" onClick={() => onNavigate('partners')} className="adm-glass-link-btn">
-              Partners →
+            <button type="button" onClick={() => onNavigate('data')} className="adm-glass-link-btn">
+              Analytics →
+            </button>
+          </div>
+
+          <div className="adm-hourly-bars" role="img" aria-label="Hourly order volume bars">
+            {ORDERS_BY_HOUR.map((item) => {
+              const heightPct = Math.max(12, Math.round((item.orders / maxHourlyOrders) * 100));
+              return (
+                <div key={item.hour} className="adm-hour-col" title={`${item.hour}:00 · ${item.orders} orders`}>
+                  <div className="adm-hour-track">
+                    <div
+                      className={`adm-hour-fill ${item.peak ? 'adm-hour-fill--peak' : ''}`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                  </div>
+                  <span>{item.hour}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 3. Drivers in Flight */}
+        <section className="adm-glass-card adm-drivers-card" aria-label="Drivers in flight">
+          <div className="adm-v2-card-head">
+            <div>
+              <h2 className="adm-v2-card-title">Drivers in Flight</h2>
+              <p className="adm-v2-card-sub">{drivers.length} active campus couriers</p>
+            </div>
+            <button type="button" onClick={() => onNavigate('fleet')} className="adm-glass-link-btn">
+              Fleet →
             </button>
           </div>
 
           <div className="adm-queue-list">
-            {spotlightPartners.map((partner) => (
-              <div key={partner.id} className="adm-queue-row">
+            {drivers.slice(0, 4).map((drv) => (
+              <div key={drv.id} className="adm-queue-row">
                 <div className="adm-queue-main">
-                  <span className="adm-order-avatar adm-order-avatar--amber" aria-hidden="true">
-                    {partner.name[0]}
+                  <span
+                    className="adm-fleet-avatar"
+                    style={{ backgroundColor: drv.avatarColor }}
+                    aria-hidden="true"
+                  >
+                    {drv.initials}
                   </span>
                   <div>
-                    <strong>{partner.name}</strong>
+                    <strong>{drv.name}</strong>
                     <span>
-                      {partner.status} · {partner.contractNumber}
+                      {drv.zone} · {drv.completedToday} drops · {drv.onTimeRate}
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('partners')}
-                  className="adm-glass-chip-btn"
-                >
-                  {partner.status === 'Active' ? 'View' : 'Review'}
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 3. Where Sales Came From */}
-        <section className="adm-glass-card adm-v2-list-card" aria-label="Where sales came from">
-          <div className="adm-v2-card-head">
-            <div>
-              <h2 className="adm-v2-card-title">Where sales came from</h2>
-              <p className="adm-v2-card-sub">Revenue split by channel</p>
-            </div>
-          </div>
-
-          <div className="adm-channel-bars">
-            {channelShares.map((ch) => (
-              <div key={ch.label} className="adm-channel-row">
-                <div className="adm-channel-meta">
-                  <span>{ch.label}</span>
-                  <strong className="adm-num">
-                    {formatPln(ch.amount)} · {ch.pct}%
-                  </strong>
-                </div>
-                <div className="adm-channel-track">
-                  <div
-                    className={`adm-channel-fill ${ch.barClass}`}
-                    style={{ width: `${ch.pct}%` }}
-                  />
-                </div>
+                <span className="adm-dispatch-stage-tag">
+                  {drv.etaMin > 0 ? `${drv.etaMin}m ETA` : drv.status}
+                </span>
               </div>
             ))}
           </div>
