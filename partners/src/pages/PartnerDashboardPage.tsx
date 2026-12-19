@@ -4,6 +4,8 @@ import {
   type BatchStatus,
   type CalendarEventKind,
   type CourierStatus,
+  type PartnerOrder,
+  type ProductionBatch,
   usePartnerContext,
 } from '../context/partnerContextCore';
 import { PartnerLoginPage } from './PartnerLoginPage';
@@ -18,15 +20,48 @@ type PartnerTab =
   | 'orders'
   | 'profile';
 
-const SIDEBAR_TABS: { id: PartnerTab; num: string; label: string }[] = [
-  { id: 'overview', num: '01', label: 'Przegląd' },
-  { id: 'products', num: '02', label: 'Produkty' },
-  { id: 'batches', num: '03', label: 'Partie produkcyjne' },
-  { id: 'availability', num: '04', label: 'Dostępność' },
-  { id: 'couriers', num: '05', label: 'Dostawcy' },
-  { id: 'calendar', num: '06', label: 'Kalendarz' },
-  { id: 'orders', num: '07', label: 'Zamówienia' },
-  { id: 'profile', num: '08', label: 'Profil firmy' },
+type BatchDateScope = 'today' | 'tomorrow';
+type DotTone = 'amber' | 'green' | 'violet' | 'red' | 'muted';
+
+const SIDEBAR_TABS: { id: PartnerTab; label: string }[] = [
+  { id: 'overview', label: 'Przegląd' },
+  { id: 'products', label: 'Produkty' },
+  { id: 'batches', label: 'Partie produkcyjne' },
+  { id: 'availability', label: 'Dostępność' },
+  { id: 'couriers', label: 'Dostawcy' },
+  { id: 'calendar', label: 'Kalendarz' },
+  { id: 'orders', label: 'Zamówienia' },
+  { id: 'profile', label: 'Profil firmy' },
+];
+
+const TAB_CONTEXT_TITLES: Record<PartnerTab, string> = {
+  overview: 'Przegląd',
+  products: 'Produkty',
+  batches: 'Partie produkcyjne',
+  availability: 'Dostępność',
+  couriers: 'Dostawcy',
+  calendar: 'Kalendarz',
+  orders: 'Zamówienia',
+  profile: 'Profil firmy',
+};
+
+const TOMORROW_BATCHES: ProductionBatch[] = [
+  {
+    id: 'tb-1',
+    code: '#P044',
+    dishName: 'Pierogi ruskie',
+    portions: 30,
+    dueTime: '11:30',
+    status: 'Zaplanowane',
+  },
+  {
+    id: 'tb-2',
+    code: '#P045',
+    dishName: 'Bowl warzywny',
+    portions: 18,
+    dueTime: '12:15',
+    status: 'Zaplanowane',
+  },
 ];
 
 const POLISH_MONTHS = [
@@ -60,8 +95,12 @@ const POLISH_MONTHS_GENITIVE = [
 ];
 
 const WEEKDAY_SHORT = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Nd'];
-
 const TODAY_KEY = '2026-12-08';
+
+const PLN_DECIMAL = new Intl.NumberFormat('pl-PL', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 function pad2(value: number): string {
   return value < 10 ? `0${value}` : String(value);
@@ -127,11 +166,23 @@ function buildCalendarCells(year: number, monthIndex: number): CalendarDayCell[]
   return cells;
 }
 
-function getCourierStatusBadgeClass(status: CourierStatus): string {
-  if (status === 'W trasie') return 'partners-status-pill partners-status-pill--yellow';
-  if (status === 'Dostępny') return 'partners-status-pill partners-status-pill--ready';
-  if (status === 'Oczekuje na odbiór') return 'partners-status-pill partners-status-pill--silver';
-  return 'partners-status-pill partners-status-pill--danger';
+function getCourierTone(status: CourierStatus): DotTone {
+  if (status === 'W trasie') return 'amber';
+  if (status === 'Dostępny') return 'green';
+  if (status === 'Oczekuje na odbiór') return 'violet';
+  return 'red';
+}
+
+function getBatchTone(status: BatchStatus): DotTone {
+  if (status === 'W produkcji') return 'amber';
+  if (status === 'Gotowe') return 'green';
+  return 'violet';
+}
+
+function getOrderTone(status: PartnerOrder['status']): DotTone {
+  if (status === 'Wydane kurierowi') return 'green';
+  if (status === 'W przygotowaniu') return 'amber';
+  return 'violet';
 }
 
 function getCalendarEventDotClass(kind: CalendarEventKind): string {
@@ -141,32 +192,156 @@ function getCalendarEventDotClass(kind: CalendarEventKind): string {
 }
 
 function formatPln(amount: number): string {
-  return `${amount.toFixed(2).replace('.', ',')} zł`;
+  return `${PLN_DECIMAL.format(amount)} zł`;
 }
 
 function formatWholePln(amount: number): string {
-  return `${Math.round(amount)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} zł`;
+  const digits = Math.round(amount).toString();
+  return `${digits.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')} zł`;
 }
 
 function formatBatchCountLabel(count: number): string {
   if (count === 1) return '1 partia';
-  if (count >= 2 && count <= 4) return `${count} partie`;
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} partie`;
   return `${count} partii`;
 }
 
-function formatStockHint(stock: number): string {
-  if (stock === 0) return 'Brak dostępności.';
-  if (stock === 1) return 'Została 1 porcja.';
-  if (stock >= 2 && stock <= 4) return `Zostały ${stock} porcje.`;
-  return `Dostępne ${stock} porcji.`;
+function formatPortionsLabel(count: number): string {
+  if (count === 1) return '1 porcja';
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} porcje`;
+  return `${count} porcji`;
 }
 
-function getBatchStatusBadgeClass(status: BatchStatus): string {
-  if (status === 'W produkcji') return 'partners-status-pill partners-status-pill--yellow';
-  if (status === 'Gotowe') return 'partners-status-pill partners-status-pill--ready';
-  return 'partners-status-pill partners-status-pill--silver';
+function formatStockHint(stock: number): string {
+  if (stock === 0) return 'Brak dostępności';
+  if (stock === 1) return 'Została 1 porcja';
+  if (stock >= 2 && stock <= 4) return `Zostały ${stock} porcje`;
+  return `Dostępne ${stock} porcji`;
+}
+
+function StatusPill({
+  label,
+  tone,
+  onClick,
+  title,
+}: {
+  label: string;
+  tone: DotTone;
+  onClick?: () => void;
+  title?: string;
+}) {
+  const inner = (
+    <>
+      <span className={`partners-status-dot partners-status-dot--${tone}`} aria-hidden="true" />
+      <span>{label}</span>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="partners-status-pill partners-status-pill--interactive"
+        title={title}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return <span className="partners-status-pill">{inner}</span>;
+}
+
+function NavIcon({ id }: { id: PartnerTab }) {
+  const common = {
+    width: 17,
+    height: 17,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.75,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+    className: 'partners-rail__icon',
+  };
+
+  switch (id) {
+    case 'overview':
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'products':
+      return (
+        <svg {...common}>
+          <path d="M4 11h16" />
+          <path d="M5 11a7 7 0 0 1 14 0" />
+          <path d="M3 14h18l-1.5 5a2 2 0 0 1-1.9 1.5H6.4A2 2 0 0 1 4.5 19Z" />
+          <path d="M12 4V2" />
+        </svg>
+      );
+    case 'batches':
+      return (
+        <svg {...common}>
+          <path d="M12 3 3 7.5 12 12l9-4.5Z" />
+          <path d="m3 12.5 9 4.5 9-4.5" />
+          <path d="m3 17.5 9 4.5 9-4.5" />
+        </svg>
+      );
+    case 'availability':
+      return (
+        <svg {...common}>
+          <path d="M4 6h16" />
+          <path d="M4 12h16" />
+          <path d="M4 18h16" />
+          <circle cx="9" cy="6" r="2" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" />
+          <circle cx="10" cy="18" r="2" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'couriers':
+      return (
+        <svg {...common}>
+          <circle cx="6.5" cy="17.5" r="2.5" />
+          <circle cx="17.5" cy="17.5" r="2.5" />
+          <path d="M9 17.5h6" />
+          <path d="M14 17.5V7h3l2 4h-2" />
+          <path d="M6.5 15 9 9h4" />
+        </svg>
+      );
+    case 'calendar':
+      return (
+        <svg {...common}>
+          <rect x="3" y="4" width="18" height="17" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+      );
+    case 'orders':
+      return (
+        <svg {...common}>
+          <path d="M6 4h12l1 16H5Z" />
+          <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+        </svg>
+      );
+    case 'profile':
+      return (
+        <svg {...common}>
+          <path d="M3 10 12 3l9 7" />
+          <path d="M5 10v10h14V10" />
+          <path d="M10 20v-6h4v6" />
+        </svg>
+      );
+  }
 }
 
 export function PartnerDashboardPage() {
@@ -178,9 +353,12 @@ export function PartnerDashboardPage() {
     products,
     addProduct,
     updateProductStock,
+    disableProduct,
     batches,
     addBatch,
     cycleBatchStatus,
+    setBatchStatus,
+    updateBatch,
     orders,
     advanceOrderStatus,
     couriers,
@@ -192,10 +370,17 @@ export function PartnerDashboardPage() {
   const landingUrl = (import.meta.env.VITE_LANDING_URL as string | undefined) || 'http://localhost:5173';
 
   const [activeTab, setActiveTab] = useState<PartnerTab>('overview');
+  const [batchDateScope, setBatchDateScope] = useState<BatchDateScope>('today');
   const [batchFilter, setBatchFilter] = useState<'Wszystkie' | BatchStatus>('Wszystkie');
+  const [editingBatchId, setEditingBatchId] = useState<string | null>(null);
+  const [editPortions, setEditPortions] = useState('');
+  const [editTime, setEditTime] = useState('');
+  const [detailsBatchId, setDetailsBatchId] = useState<string | null>(null);
+
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [isQuickBatchOpen, setIsQuickBatchOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const [batchDishName, setBatchDishName] = useState('Pierogi ruskie');
   const [batchPortions, setBatchPortions] = useState('20');
@@ -221,23 +406,47 @@ export function PartnerDashboardPage() {
     [batches]
   );
 
-  const lowStockProducts = useMemo(() => products.filter((p) => p.stock <= 2), [products]);
+  const lowStockProducts = useMemo(
+    () => products.filter((p) => p.status !== 'Szkic' && p.stock <= 2),
+    [products]
+  );
 
-  const todayOrdersCount = orders.length + 21;
-  const awaitingPickupCount = useMemo(
-    () => orders.filter((order) => order.status !== 'Wydane kurierowi').length + 6,
+  const todayOrdersCount = orders.length + 19;
+  const activeOrdersList = useMemo(
+    () =>
+      [...orders]
+        .filter((order) => order.status !== 'Wydane kurierowi')
+        .sort((a, b) => a.pickupWindow.localeCompare(b.pickupWindow)),
     [orders]
   );
+  const awaitingPickupCount = activeOrdersList.length + 4;
 
   const todayRevenue = useMemo(
-    () => orders.reduce((sum, order) => sum + order.total, 0) + 1110,
+    () => orders.reduce((sum, order) => sum + order.total, 0) + 996,
     [orders]
   );
 
+  const scopedBatches = batchDateScope === 'today' ? batches : TOMORROW_BATCHES;
+
+  const batchStatusCounts = useMemo(() => {
+    const counts = {
+      Wszystkie: scopedBatches.length,
+      'W produkcji': 0,
+      Gotowe: 0,
+      Zaplanowane: 0,
+    };
+    for (const batch of scopedBatches) {
+      counts[batch.status] += 1;
+    }
+    return counts;
+  }, [scopedBatches]);
+
   const filteredBatches = useMemo(() => {
-    if (batchFilter === 'Wszystkie') return batches;
-    return batches.filter((batch) => batch.status === batchFilter);
-  }, [batches, batchFilter]);
+    if (batchFilter === 'Wszystkie') return scopedBatches;
+    return scopedBatches.filter((batch) => batch.status === batchFilter);
+  }, [scopedBatches, batchFilter]);
+
+  const notificationCount = lowStockProducts.length + activeOrdersList.filter((o) => o.status === 'Nowe').length;
 
   const filteredCouriers = useMemo(() => {
     if (courierFilter === 'Wszystkie') return couriers;
@@ -299,7 +508,32 @@ export function PartnerDashboardPage() {
     const portions = Number(batchPortions);
     if (!batchDishName.trim() || Number.isNaN(portions) || portions <= 0) return;
     addBatch({ dishName: batchDishName.trim(), portions, dueTime: batchTime });
+    setBatchDateScope('today');
     setIsQuickBatchOpen(false);
+  }
+
+  function handleStartEditBatch(batch: ProductionBatch) {
+    if (editingBatchId === batch.id) {
+      setEditingBatchId(null);
+      return;
+    }
+    setDetailsBatchId(null);
+    setEditingBatchId(batch.id);
+    setEditPortions(String(batch.portions));
+    setEditTime(batch.dueTime);
+  }
+
+  function handleSaveEditBatch(e: FormEvent<HTMLFormElement>, batchId: string) {
+    e.preventDefault();
+    const nextPortions = Number(editPortions);
+    if (Number.isNaN(nextPortions) || nextPortions <= 0) return;
+    updateBatch(batchId, { portions: nextPortions, dueTime: editTime });
+    setEditingBatchId(null);
+  }
+
+  function handleToggleDetails(batchId: string) {
+    setEditingBatchId(null);
+    setDetailsBatchId((prev) => (prev === batchId ? null : batchId));
   }
 
   function handleAddEvent(e: FormEvent<HTMLFormElement>) {
@@ -333,6 +567,11 @@ export function PartnerDashboardPage() {
     setProfileSaved(true);
   }
 
+  function handleNavigate(tab: PartnerTab) {
+    setActiveTab(tab);
+    setNotificationsOpen(false);
+  }
+
   return (
     <div className="partners-app-layout">
       <aside className="partners-rail" aria-label="Menu panelu partnera">
@@ -347,16 +586,25 @@ export function PartnerDashboardPage() {
           <nav className="partners-rail__nav" aria-label="Nawigacja główna">
             {SIDEBAR_TABS.map((item) => {
               const isActive = activeTab === item.id;
+              const showOrdersBadge = item.id === 'orders' && awaitingPickupCount > 0;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => handleNavigate(item.id)}
                   className={`partners-rail__link ${isActive ? 'partners-rail__link--active' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  <span className="partners-rail__num">{item.num}</span>
-                  <span>{item.label}</span>
+                  <NavIcon id={item.id} />
+                  <span className="partners-rail__label">{item.label}</span>
+                  {showOrdersBadge && (
+                    <span
+                      className={`partners-rail__count ${isActive ? 'partners-rail__count--active' : ''}`}
+                      aria-label={`${awaitingPickupCount} zamówień czeka na odbiór`}
+                    >
+                      {awaitingPickupCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -372,10 +620,94 @@ export function PartnerDashboardPage() {
       <div className="partners-workspace-col">
         <header className="partners-topbar">
           <div className="partners-topbar__left">
-            <span className="partners-topbar__restaurant">{profile.companyName}</span>
+            <span className="partners-topbar__context">{TAB_CONTEXT_TITLES[activeTab]}</span>
+            <span className="partners-topbar__sep" aria-hidden="true">·</span>
+            <span className="partners-topbar__status">
+              <span className="partners-status-dot partners-status-dot--green" aria-hidden="true" />
+              Kuchnia czynna · 11:00–16:00
+            </span>
           </div>
 
           <div className="partners-topbar__right">
+            <div className="partners-notif-wrap">
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen((prev) => !prev)}
+                className="partners-notif-btn"
+                aria-label={`Powiadomienia (${notificationCount})`}
+                aria-expanded={notificationsOpen}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                {notificationCount > 0 && (
+                  <span className="partners-notif-badge" aria-hidden="true">
+                    {notificationCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div className="partners-notif-popover" role="region" aria-label="Powiadomienia operacyjne">
+                  <div className="partners-notif-popover__head">
+                    <strong>Powiadomienia</strong>
+                    <button
+                      type="button"
+                      onClick={() => setNotificationsOpen(false)}
+                      className="partners-row-action"
+                    >
+                      Zamknij
+                    </button>
+                  </div>
+
+                  <div className="partners-notif-list">
+                    {lowStockProducts.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleNavigate('availability')}
+                        className="partners-notif-item"
+                      >
+                        <span className="partners-status-dot partners-status-dot--red" aria-hidden="true" />
+                        <span>
+                          <strong>{item.name}</strong> — {formatStockHint(item.stock).toLowerCase()}
+                        </span>
+                      </button>
+                    ))}
+                    {activeOrdersList
+                      .filter((order) => order.status === 'Nowe')
+                      .map((order) => (
+                        <button
+                          key={order.id}
+                          type="button"
+                          onClick={() => handleNavigate('orders')}
+                          className="partners-notif-item"
+                        >
+                          <span className="partners-status-dot partners-status-dot--violet" aria-hidden="true" />
+                          <span>
+                            <strong>Nowe {order.orderCode}</strong> · odbiór {order.pickupWindow}
+                          </span>
+                        </button>
+                      ))}
+                    {notificationCount === 0 && (
+                      <p className="partners-empty-text">Brak nowych powiadomień.</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setHelpOpen((prev) => !prev)}
@@ -386,7 +718,7 @@ export function PartnerDashboardPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('profile')}
+              onClick={() => handleNavigate('profile')}
               className="partners-topbar__action"
             >
               Konto
@@ -405,7 +737,7 @@ export function PartnerDashboardPage() {
             <button
               type="button"
               onClick={() => setHelpOpen(false)}
-              className="partners-help-strip__close"
+              className="partners-btn-secondary partners-btn-sm"
             >
               Zamknij
             </button>
@@ -419,13 +751,13 @@ export function PartnerDashboardPage() {
                 <div>
                   <p className="partners-eyebrow">PRZEGLĄD RESTAURACJI</p>
                   <h1 className="partners-greeting">Dzień dobry, {profile.companyName}</h1>
-                  <p className="partners-subline">Dzisiaj · 4 grudnia 2026 · dane przykładowe</p>
+                  <p className="partners-subline">Piątek, 4 grudnia 2026 · Zmiana lunchowa</p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setIsQuickBatchOpen((prev) => !prev)}
-                  className="partners-yellow-cta"
+                  className="partners-btn-primary"
                 >
                   + Dodaj partię
                 </button>
@@ -441,7 +773,7 @@ export function PartnerDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setIsQuickBatchOpen(false)}
-                      className="partners-silver-btn"
+                      className="partners-btn-secondary partners-btn-sm"
                     >
                       Anuluj
                     </button>
@@ -487,100 +819,298 @@ export function PartnerDashboardPage() {
                         required
                       />
                     </div>
-                    <button type="submit" className="partners-yellow-cta">
+                    <button type="submit" className="partners-btn-primary">
                       Zapisz partię
                     </button>
                   </form>
                 </section>
               )}
 
-              <section className="partners-kpi-grid" aria-label="Kluczowe wskaźniki">
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">Zamówienia dzisiaj</p>
-                  <p className="partners-kpi-card__value">{todayOrdersCount}</p>
-                  <p className="partners-kpi-card__sub">{awaitingPickupCount} czeka na odbiór</p>
-                </article>
+              {/* Borderless Clickable KPI Strip */}
+              <section className="partners-kpi-strip" aria-label="Kluczowe wskaźniki">
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('orders')}
+                  className="partners-kpi-item"
+                >
+                  <span className="partners-kpi-card__label">Zamówienia dzisiaj</span>
+                  <span className="partners-kpi-card__value">{todayOrdersCount}</span>
+                  <span className="partners-kpi-alert partners-kpi-alert--urgent-teal">
+                    <span className="partners-status-dot partners-status-dot--amber" aria-hidden="true" />
+                    <strong>{awaitingPickupCount} czeka na odbiór</strong>
+                  </span>
+                </button>
 
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">Porcje w produkcji</p>
-                  <p className="partners-kpi-card__value">{totalPortions}</p>
-                  <p className="partners-kpi-card__sub">{formatBatchCountLabel(batches.length).replace('partie', 'aktywne partie').replace('partia', 'aktywna partia').replace('partii', 'aktywnych partii')}</p>
-                </article>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('batches')}
+                  className="partners-kpi-item"
+                >
+                  <span className="partners-kpi-card__label">Porcje w produkcji</span>
+                  <span className="partners-kpi-card__value">{totalPortions}</span>
+                  <span className="partners-kpi-card__sub">
+                    {formatBatchCountLabel(batches.length)
+                      .replace('partie', 'aktywne partie')
+                      .replace('partia', 'aktywna partia')
+                      .replace('partii', 'aktywnych partii')}
+                  </span>
+                </button>
 
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">Przychód dzisiaj</p>
-                  <p className="partners-kpi-card__value">{formatWholePln(todayRevenue)}</p>
-                  <p className="partners-kpi-card__sub">{todayOrdersCount} zamówienia</p>
-                </article>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('orders')}
+                  className="partners-kpi-item"
+                >
+                  <span className="partners-kpi-card__label">Przychód dzisiaj</span>
+                  <span className="partners-kpi-card__value">{formatWholePln(todayRevenue)}</span>
+                  <span className="partners-kpi-card__sub">{todayOrdersCount} zamówienia</span>
+                </button>
 
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">Niska dostępność</p>
-                  <p className="partners-kpi-card__value">{lowStockProducts.length}</p>
-                  <p className="partners-kpi-card__sub">Uzupełnij ofertę</p>
-                </article>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('availability')}
+                  className={`partners-kpi-item ${lowStockProducts.length > 0 ? 'partners-kpi-item--warning' : ''}`}
+                >
+                  <span className="partners-kpi-card__label">Niska dostępność</span>
+                  <span
+                    className={`partners-kpi-card__value ${lowStockProducts.length > 0 ? 'partners-kpi-card__value--alert' : ''}`}
+                  >
+                    {lowStockProducts.length}
+                  </span>
+                  {lowStockProducts.length > 0 ? (
+                    <span className="partners-kpi-alert partners-kpi-alert--danger">
+                      <span className="partners-status-dot partners-status-dot--red" aria-hidden="true" />
+                      <strong>Wymaga uzupełnienia →</strong>
+                    </span>
+                  ) : (
+                    <span className="partners-kpi-card__sub">Wszystkie dania dostępne</span>
+                  )}
+                </button>
               </section>
 
+              {/* Equal-Height Operational Grid */}
               <div className="partners-overview-split">
-                <section className="partners-surface-card" aria-label="Partie produkcyjne">
+                <section className="partners-surface-card partners-surface-card--fill" aria-label="Partie produkcyjne">
                   <div className="partners-surface-card__head">
-                    <h2 className="partners-surface-card__title">Partie produkcyjne</h2>
-                    <span className="partners-surface-card__count">{formatBatchCountLabel(filteredBatches.length)}</span>
+                    <div>
+                      <h2 className="partners-surface-card__title">Partie produkcyjne</h2>
+                      <p className="partners-muted-sm">
+                        {formatBatchCountLabel(filteredBatches.length)} · zarządzaj gotowością dań na bieżąco
+                      </p>
+                    </div>
+
+                    <div className="partners-segmented" role="group" aria-label="Wybierz dzień produkcji">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBatchDateScope('today');
+                          setBatchFilter('Wszystkie');
+                          setEditingBatchId(null);
+                          setDetailsBatchId(null);
+                        }}
+                        aria-pressed={batchDateScope === 'today'}
+                        className={`partners-segmented__btn ${batchDateScope === 'today' ? 'partners-segmented__btn--active' : ''}`}
+                      >
+                        Dzisiaj · 4 gru
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBatchDateScope('tomorrow');
+                          setBatchFilter('Wszystkie');
+                          setEditingBatchId(null);
+                          setDetailsBatchId(null);
+                        }}
+                        aria-pressed={batchDateScope === 'tomorrow'}
+                        className={`partners-segmented__btn ${batchDateScope === 'tomorrow' ? 'partners-segmented__btn--active' : ''}`}
+                      >
+                        Jutro · 5 gru
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="partners-select-wrap">
-                    <select
-                      aria-label="Filtruj partie produkcyjne po statusie"
-                      value={batchFilter}
-                      onChange={(e) => setBatchFilter(e.target.value as 'Wszystkie' | BatchStatus)}
-                      className="partners-filter-select"
-                    >
-                      <option value="Wszystkie">Dzisiaj · wszystkie statusy</option>
-                      <option value="W produkcji">Status · W produkcji</option>
-                      <option value="Gotowe">Status · Gotowe</option>
-                      <option value="Zaplanowane">Status · Zaplanowane</option>
-                    </select>
+                  {/* Separate Status Filter Chips */}
+                  <div className="partners-filter-chips" role="tablist" aria-label="Filtruj partie po statusie">
+                    {(['Wszystkie', 'W produkcji', 'Gotowe', 'Zaplanowane'] as const).map((status) => {
+                      const active = batchFilter === status;
+                      return (
+                        <button
+                          key={status}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setBatchFilter(status)}
+                          className={`partners-filter-chip ${active ? 'partners-filter-chip--active' : ''}`}
+                        >
+                          <span>{status}</span>
+                          <span className="partners-filter-chip__count">{batchStatusCounts[status]}</span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="partners-table-header" aria-hidden="true">
                     <span>DANIE / PARTIA</span>
                     <span>ILOŚĆ / TERMIN</span>
-                    <span className="partners-table-header__right">STATUS</span>
+                    <span>STATUS</span>
+                    <span className="partners-table-header__right">AKCJE</span>
                   </div>
 
                   <div className="partners-batch-list">
-                    {filteredBatches.map((batch) => (
-                      <div key={batch.id} className="partners-batch-row">
-                        <div className="partners-batch-row__name">
-                          <strong>{batch.dishName}</strong>
-                          <span className="partners-batch-row__sep"> · </span>
-                          <span className="partners-batch-row__code">{batch.code}</span>
-                        </div>
+                    {filteredBatches.map((batch) => {
+                      const isToday = batchDateScope === 'today';
+                      const isEditing = editingBatchId === batch.id;
+                      const isDetailsOpen = detailsBatchId === batch.id;
+                      return (
+                        <div key={batch.id} className="partners-batch-item">
+                          <div className="partners-batch-row">
+                            <div className="partners-batch-row__name">
+                              <strong>{batch.dishName}</strong>
+                              <span className="partners-batch-row__sep"> · </span>
+                              <span className="partners-batch-row__code">{batch.code}</span>
+                            </div>
 
-                        <div className="partners-batch-row__meta">
-                          {batch.portions} porcje · {batch.dueTime}
-                        </div>
+                            <div className="partners-batch-row__meta">
+                              <span className="partners-num">{formatPortionsLabel(batch.portions)}</span>
+                              <span aria-hidden="true"> · </span>
+                              <span className="partners-num partners-batch-row__time">{batch.dueTime}</span>
+                            </div>
 
-                        <div className="partners-batch-row__status">
-                          <button
-                            type="button"
-                            onClick={() => cycleBatchStatus(batch.id)}
-                            className={getBatchStatusBadgeClass(batch.status)}
-                            title="Kliknij, aby zmienić status partii"
-                          >
-                            {batch.status}
-                          </button>
+                            <div className="partners-batch-row__status-cell">
+                              <StatusPill
+                                label={batch.status}
+                                tone={getBatchTone(batch.status)}
+                                onClick={isToday ? () => cycleBatchStatus(batch.id) : undefined}
+                                title={isToday ? 'Kliknij, aby zmienić status partii' : undefined}
+                              />
+                            </div>
+
+                            <div className="partners-batch-row__actions">
+                              {isToday && batch.status !== 'Gotowe' && (
+                                <button
+                                  type="button"
+                                  onClick={() => setBatchStatus(batch.id, 'Gotowe')}
+                                  className="partners-row-action partners-row-action--teal"
+                                  title="Oznacz partię jako gotową"
+                                >
+                                  Gotowe
+                                </button>
+                              )}
+                              {isToday && batch.status === 'Gotowe' && (
+                                <button
+                                  type="button"
+                                  onClick={() => setBatchStatus(batch.id, 'W produkcji')}
+                                  className="partners-row-action"
+                                >
+                                  Wznów
+                                </button>
+                              )}
+                              {isToday && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditBatch(batch)}
+                                  className="partners-row-action"
+                                  aria-expanded={isEditing}
+                                >
+                                  {isEditing ? 'Zamknij' : 'Edytuj'}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleDetails(batch.id)}
+                                className="partners-row-action"
+                                aria-expanded={isDetailsOpen}
+                              >
+                                Szczegóły
+                              </button>
+                            </div>
+                          </div>
+
+                          {isEditing && isToday && (
+                            <form
+                              onSubmit={(e) => handleSaveEditBatch(e, batch.id)}
+                              className="partners-inline-drawer"
+                              aria-label={`Edycja partii ${batch.code}`}
+                            >
+                              <div className="partners-field">
+                                <label htmlFor={`edit-portions-${batch.id}`} className="partners-label">
+                                  Porcje
+                                </label>
+                                <input
+                                  id={`edit-portions-${batch.id}`}
+                                  type="number"
+                                  min="1"
+                                  value={editPortions}
+                                  onChange={(e) => setEditPortions(e.target.value)}
+                                  className="partners-input partners-input--sm"
+                                  required
+                                />
+                              </div>
+                              <div className="partners-field">
+                                <label htmlFor={`edit-time-${batch.id}`} className="partners-label">
+                                  Termin gotowości
+                                </label>
+                                <input
+                                  id={`edit-time-${batch.id}`}
+                                  type="time"
+                                  value={editTime}
+                                  onChange={(e) => setEditTime(e.target.value)}
+                                  className="partners-input partners-input--sm"
+                                  required
+                                />
+                              </div>
+                              <div className="partners-inline-drawer__btns">
+                                <button type="submit" className="partners-btn-primary partners-btn-sm">
+                                  Zapisz
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingBatchId(null)}
+                                  className="partners-btn-secondary partners-btn-sm"
+                                >
+                                  Anuluj
+                                </button>
+                              </div>
+                            </form>
+                          )}
+
+                          {isDetailsOpen && (
+                            <div className="partners-inline-drawer partners-inline-drawer--details">
+                              <div>
+                                <span className="partners-label">Kod partii</span>
+                                <p className="partners-detail-inline-val partners-num">{batch.code}</p>
+                              </div>
+                              <div>
+                                <span className="partners-label">Liczba porcji</span>
+                                <p className="partners-detail-inline-val partners-num">
+                                  {formatPortionsLabel(batch.portions)}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="partners-label">Okno wydania</span>
+                                <p className="partners-detail-inline-val partners-num">
+                                  {batch.dueTime} · {isToday ? '4 grudnia' : '5 grudnia'}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="partners-label">Status</span>
+                                <p className="partners-detail-inline-val">{batch.status}</p>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
+
                     {filteredBatches.length === 0 && (
-                      <p className="partners-empty-text">Brak partii dla wybranego filtra.</p>
+                      <p className="partners-empty-text">Brak partii dla wybranego statusu.</p>
                     )}
                   </div>
 
                   <div className="partners-surface-card__footer">
                     <button
                       type="button"
-                      onClick={() => setActiveTab('batches')}
+                      onClick={() => handleNavigate('batches')}
                       className="partners-inline-link"
                     >
                       Pokaż wszystkie partie →
@@ -588,39 +1118,125 @@ export function PartnerDashboardPage() {
                   </div>
                 </section>
 
-                <aside className="partners-attention-card" aria-label="Wymaga Twojej uwagi">
-                  <div>
-                    <h2 className="partners-attention-card__title">
-                      Wymaga
-                      <br />
-                      Twojej uwagi
-                    </h2>
+                {/* Right Column: Calm Light Attention Card + Next Pickups */}
+                <div className="partners-overview-rail">
+                  <aside
+                    className={`partners-attention-card ${lowStockProducts.length > 0 ? 'partners-attention-card--urgent' : 'partners-attention-card--ok'}`}
+                    aria-label="Wymaga Twojej uwagi"
+                  >
+                    <div className="partners-attention-card__head">
+                      <span
+                        className={`partners-status-dot ${lowStockProducts.length > 0 ? 'partners-status-dot--red' : 'partners-status-dot--green'}`}
+                        aria-hidden="true"
+                      />
+                      <h2 className="partners-attention-card__title">Wymaga Twojej uwagi</h2>
+                    </div>
 
                     <div className="partners-attention-list">
                       {lowStockProducts.length > 0 ? (
                         lowStockProducts.map((item) => (
                           <div key={item.id} className="partners-attention-item">
-                            <p className="partners-attention-item__name">{item.name}</p>
-                            <p className="partners-attention-item__hint">{formatStockHint(item.stock)}</p>
+                            <div className="partners-attention-item__info">
+                              <p className="partners-attention-item__name">{item.name}</p>
+                              <p className="partners-attention-item__hint">
+                                {formatStockHint(item.stock)} · {item.pickupWindow}
+                              </p>
+                            </div>
+                            <div className="partners-attention-item__actions">
+                              <button
+                                type="button"
+                                onClick={() => updateProductStock(item.id, item.stock + 10)}
+                                className="partners-row-action partners-row-action--teal"
+                              >
+                                Uzupełnij (+10)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => disableProduct(item.id)}
+                                className="partners-row-action partners-row-action--danger"
+                              >
+                                Wyłącz z oferty
+                              </button>
+                            </div>
                           </div>
                         ))
                       ) : (
                         <div className="partners-attention-item">
-                          <p className="partners-attention-item__name">Wszystkie dania dostępne</p>
-                          <p className="partners-attention-item__hint">Stany magazynowe są uzupełnione.</p>
+                          <div className="partners-attention-item__info">
+                            <p className="partners-attention-item__name">Wszystkie aktywne dania są dostępne</p>
+                            <p className="partners-attention-item__hint">
+                              Stany magazynowe na zmianę lunchową są uzupełnione.
+                            </p>
+                          </div>
                         </div>
                       )}
                     </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('availability')}
-                    className="partners-attention-cta"
-                  >
-                    Zaktualizuj ofertę →
-                  </button>
-                </aside>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate('availability')}
+                      className="partners-btn-secondary partners-btn-full"
+                    >
+                      Zarządzaj dostępnością →
+                    </button>
+                  </aside>
+
+                  <section className="partners-surface-card partners-pickups-card" aria-label="Najbliższe odbiory">
+                    <div className="partners-surface-card__head">
+                      <div>
+                        <h2 className="partners-surface-card__title">Najbliższe odbiory</h2>
+                        <p className="partners-muted-sm">
+                          Kolejka wydań kurierskich na zmianę lunchową
+                        </p>
+                      </div>
+                      <span className="partners-surface-card__count">
+                        {activeOrdersList.length} aktywne
+                      </span>
+                    </div>
+
+                    <div className="partners-pickups-list">
+                      {activeOrdersList.slice(0, 4).map((order) => (
+                        <div key={order.id} className="partners-pickup-row">
+                          <div className="partners-pickup-row__time partners-num">
+                            {order.pickupWindow}
+                          </div>
+                          <div className="partners-pickup-row__info">
+                            <div className="partners-pickup-row__title">
+                              <strong>{order.orderCode}</strong>
+                              <span className="partners-batch-row__sep"> · </span>
+                              <span className="partners-pickup-row__campus">{order.campusTarget}</span>
+                            </div>
+                            <p className="partners-muted-sm">{order.itemsSummary}</p>
+                          </div>
+                          <div className="partners-pickup-row__right">
+                            <StatusPill label={order.status} tone={getOrderTone(order.status)} />
+                            <button
+                              type="button"
+                              onClick={() => advanceOrderStatus(order.id)}
+                              className="partners-row-action partners-row-action--teal"
+                            >
+                              {order.status === 'Nowe' ? 'Przygotuj' : 'Wydaj'}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      {activeOrdersList.length === 0 && (
+                        <p className="partners-empty-text">Wszystkie bieżące odbiory zostały wydane.</p>
+                      )}
+                    </div>
+
+                    <div className="partners-surface-card__footer">
+                      <button
+                        type="button"
+                        onClick={() => handleNavigate('orders')}
+                        className="partners-inline-link"
+                      >
+                        Wszystkie zamówienia ({todayOrdersCount}) →
+                      </button>
+                    </div>
+                  </section>
+                </div>
               </div>
             </>
           )}
@@ -637,7 +1253,7 @@ export function PartnerDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddProductOpen(true)}
-                  className="partners-yellow-cta"
+                  className="partners-btn-primary"
                 >
                   + Dodaj produkt
                 </button>
@@ -673,19 +1289,20 @@ export function PartnerDashboardPage() {
                           <td className="partners-num">{formatPln(product.netPrice)}</td>
                           <td className="partners-num">{formatPln(product.grossPrice)}</td>
                           <td className="partners-num">{product.stock} szt.</td>
-                          <td>{product.pickupWindow}</td>
+                          <td className="partners-num">{product.pickupWindow}</td>
                           <td>
-                            <span
-                              className={
-                                product.stock === 0
-                                  ? 'partners-status-pill partners-status-pill--danger'
-                                  : product.stock <= 2
-                                    ? 'partners-status-pill partners-status-pill--yellow'
-                                    : 'partners-status-pill partners-status-pill--ready'
+                            <StatusPill
+                              label={product.status === 'Szkic' ? 'Wyłączone' : product.status}
+                              tone={
+                                product.status === 'Szkic'
+                                  ? 'muted'
+                                  : product.stock === 0
+                                    ? 'red'
+                                    : product.stock <= 2
+                                      ? 'amber'
+                                      : 'green'
                               }
-                            >
-                              {product.status}
-                            </span>
+                            />
                           </td>
                         </tr>
                       ))}
@@ -706,7 +1323,7 @@ export function PartnerDashboardPage() {
                 </div>
               </div>
 
-              <section className="partners-surface-card" style={{ marginBottom: '22px' }}>
+              <section className="partners-surface-card" style={{ marginBottom: '24px' }}>
                 <div className="partners-surface-card__head">
                   <h2 className="partners-surface-card__title">Dodaj nową partię</h2>
                 </div>
@@ -751,7 +1368,7 @@ export function PartnerDashboardPage() {
                       required
                     />
                   </div>
-                  <button type="submit" className="partners-yellow-cta">
+                  <button type="submit" className="partners-btn-primary">
                     + Dodaj partię
                   </button>
                 </form>
@@ -772,16 +1389,28 @@ export function PartnerDashboardPage() {
                         <span className="partners-batch-row__code">{batch.code}</span>
                       </div>
                       <div className="partners-batch-row__meta">
-                        {batch.portions} porcje · {batch.dueTime}
+                        <span className="partners-num">{formatPortionsLabel(batch.portions)}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span className="partners-num partners-batch-row__time">{batch.dueTime}</span>
                       </div>
-                      <div className="partners-batch-row__status">
-                        <button
-                          type="button"
+                      <div className="partners-batch-row__status-cell">
+                        <StatusPill
+                          label={batch.status}
+                          tone={getBatchTone(batch.status)}
                           onClick={() => cycleBatchStatus(batch.id)}
-                          className={getBatchStatusBadgeClass(batch.status)}
-                        >
-                          {batch.status}
-                        </button>
+                          title="Kliknij, aby zmienić status partii"
+                        />
+                      </div>
+                      <div className="partners-batch-row__actions">
+                        {batch.status !== 'Gotowe' && (
+                          <button
+                            type="button"
+                            onClick={() => setBatchStatus(batch.id, 'Gotowe')}
+                            className="partners-row-action partners-row-action--teal"
+                          >
+                            Oznacz gotowe
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -813,26 +1442,28 @@ export function PartnerDashboardPage() {
                         <div className="partners-cell-strong">{product.name}</div>
                         <div className="partners-muted-sm">
                           {product.category} · {product.pickupWindow} · {formatPln(product.grossPrice)}
+                          {product.status === 'Szkic' ? ' · Wyłączone z oferty' : ''}
                         </div>
                       </div>
 
                       <div className="partners-availability-controls">
-                        <span
-                          className={
-                            product.stock === 0
-                              ? 'partners-status-pill partners-status-pill--danger'
-                              : product.stock <= 2
-                                ? 'partners-status-pill partners-status-pill--yellow'
-                                : 'partners-status-pill partners-status-pill--ready'
+                        <StatusPill
+                          label={`${product.stock} szt.`}
+                          tone={
+                            product.status === 'Szkic'
+                              ? 'muted'
+                              : product.stock === 0
+                                ? 'red'
+                                : product.stock <= 2
+                                  ? 'amber'
+                                  : 'green'
                           }
-                        >
-                          {product.stock} szt.
-                        </span>
+                        />
 
                         <button
                           type="button"
                           onClick={() => updateProductStock(product.id, product.stock - 1)}
-                          className="partners-silver-btn"
+                          className="partners-btn-secondary partners-btn-sm"
                           aria-label={`Zmniejsz dostępność ${product.name}`}
                         >
                           −1
@@ -840,7 +1471,7 @@ export function PartnerDashboardPage() {
                         <button
                           type="button"
                           onClick={() => updateProductStock(product.id, product.stock + 1)}
-                          className="partners-silver-btn"
+                          className="partners-btn-secondary partners-btn-sm"
                           aria-label={`Zwiększ dostępność ${product.name}`}
                         >
                           +1
@@ -848,10 +1479,19 @@ export function PartnerDashboardPage() {
                         <button
                           type="button"
                           onClick={() => updateProductStock(product.id, product.stock + 10)}
-                          className="partners-yellow-cta partners-yellow-cta--sm"
+                          className="partners-btn-primary partners-btn-sm"
                         >
                           +10 porcji
                         </button>
+                        {product.status !== 'Szkic' && (
+                          <button
+                            type="button"
+                            onClick={() => disableProduct(product.id)}
+                            className="partners-row-action partners-row-action--danger"
+                          >
+                            Wyłącz
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -871,7 +1511,7 @@ export function PartnerDashboardPage() {
                   </p>
                 </div>
 
-                <div className="partners-filter-pills" role="group" aria-label="Filtruj kurierów po statusie">
+                <div className="partners-filter-chips" role="group" aria-label="Filtruj kurierów po statusie">
                   {(['Wszystkie', 'W trasie', 'Oczekuje na odbiór', 'Dostępny', 'Przerwa'] as const).map((status) => (
                     <button
                       key={status}
@@ -880,36 +1520,36 @@ export function PartnerDashboardPage() {
                       aria-pressed={courierFilter === status}
                       className={`partners-filter-chip ${courierFilter === status ? 'partners-filter-chip--active' : ''}`}
                     >
-                      {status === 'Wszystkie' ? 'Wszyscy (5)' : status}
+                      {status === 'Wszystkie' ? `Wszyscy (${couriers.length})` : status}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <section className="partners-kpi-grid" aria-label="Statystyki dostawców">
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">Aktywni dostawcy</p>
-                  <p className="partners-kpi-card__value">{couriers.length}</p>
-                  <p className="partners-kpi-card__sub">Przypisani do lokalu</p>
-                </article>
+              <section className="partners-kpi-strip" aria-label="Statystyki dostawców">
+                <div className="partners-kpi-item partners-kpi-item--static">
+                  <span className="partners-kpi-card__label">Aktywni dostawcy</span>
+                  <span className="partners-kpi-card__value">{couriers.length}</span>
+                  <span className="partners-kpi-card__sub">Przypisani do lokalu</span>
+                </div>
 
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">W trasie teraz</p>
-                  <p className="partners-kpi-card__value">{inRouteCount}</p>
-                  <p className="partners-kpi-card__sub">Dostawy na kampusy</p>
-                </article>
+                <div className="partners-kpi-item partners-kpi-item--static">
+                  <span className="partners-kpi-card__label">W trasie teraz</span>
+                  <span className="partners-kpi-card__value">{inRouteCount}</span>
+                  <span className="partners-kpi-card__sub">Dostawy na kampusy</span>
+                </div>
 
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">Gotowi / odbiór</p>
-                  <p className="partners-kpi-card__value">{readyOrPickupCount}</p>
-                  <p className="partners-kpi-card__sub">Czekają przy okienku</p>
-                </article>
+                <div className="partners-kpi-item partners-kpi-item--static">
+                  <span className="partners-kpi-card__label">Gotowi / odbiór</span>
+                  <span className="partners-kpi-card__value">{readyOrPickupCount}</span>
+                  <span className="partners-kpi-card__sub">Czekają przy okienku</span>
+                </div>
 
-                <article className="partners-kpi-card">
-                  <p className="partners-kpi-card__label">Zrealizowane dostawy</p>
-                  <p className="partners-kpi-card__value">{totalCourierDeliveries}</p>
-                  <p className="partners-kpi-card__sub">Dzisiaj łącznie</p>
-                </article>
+                <div className="partners-kpi-item partners-kpi-item--static">
+                  <span className="partners-kpi-card__label">Zrealizowane dostawy</span>
+                  <span className="partners-kpi-card__value">{totalCourierDeliveries}</span>
+                  <span className="partners-kpi-card__sub">Dzisiaj łącznie</span>
+                </div>
               </section>
 
               <div className="partners-overview-split">
@@ -955,23 +1595,18 @@ export function PartnerDashboardPage() {
                             <span className="partners-num">
                               <strong>{courier.assignedOrder}</strong> · ETA {courier.eta}
                             </span>
-                            <span className="partners-muted-sm">
+                            <span className="partners-muted-sm partners-num">
                               {courier.deliveriesToday} kursów · ★ {courier.rating.toFixed(1)}
                             </span>
                           </div>
 
-                          <div className="partners-batch-row__status">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                cycleCourierStatus(courier.id);
-                              }}
-                              className={getCourierStatusBadgeClass(courier.status)}
+                          <div className="partners-batch-row__status-cell">
+                            <StatusPill
+                              label={courier.status}
+                              tone={getCourierTone(courier.status)}
+                              onClick={() => cycleCourierStatus(courier.id)}
                               title="Kliknij, aby zmienić status kuriera"
-                            >
-                              {courier.status}
-                            </button>
+                            />
                           </div>
                         </div>
                       );
@@ -983,26 +1618,31 @@ export function PartnerDashboardPage() {
                 </section>
 
                 {selectedCourier && (
-                  <aside className="partners-attention-card" aria-label="Szczegóły wybranego dostawcy">
+                  <aside className="partners-side-card" aria-label="Szczegóły wybranego dostawcy">
                     <div>
-                      <p className="partners-rail__badge" style={{ marginBottom: '12px' }}>
+                      <p className="partners-eyebrow" style={{ marginBottom: '12px' }}>
                         KARTA KURIERA
                       </p>
 
                       <div className="partners-detail-head">
-                        <span className="partners-courier-avatar partners-courier-avatar--dark" aria-hidden="true">
+                        <span className="partners-courier-avatar partners-courier-avatar--lg" aria-hidden="true">
                           {selectedCourier.initials}
                         </span>
                         <div>
                           <h2 className="partners-detail-name">{selectedCourier.name}</h2>
-                          <p className="partners-attention-item__hint">{selectedCourier.vehicle}</p>
+                          <p className="partners-muted-sm">{selectedCourier.vehicle}</p>
                         </div>
                       </div>
 
                       <dl className="partners-detail-kv">
                         <div>
                           <dt>Status</dt>
-                          <dd>{selectedCourier.status}</dd>
+                          <dd>
+                            <StatusPill
+                              label={selectedCourier.status}
+                              tone={getCourierTone(selectedCourier.status)}
+                            />
+                          </dd>
                         </div>
                         <div>
                           <dt>Strefa docelowa</dt>
@@ -1010,7 +1650,7 @@ export function PartnerDashboardPage() {
                         </div>
                         <div>
                           <dt>Zamówienie</dt>
-                          <dd>{selectedCourier.assignedOrder}</dd>
+                          <dd className="partners-num">{selectedCourier.assignedOrder}</dd>
                         </div>
                         <div>
                           <dt>Planowane ETA</dt>
@@ -1034,7 +1674,7 @@ export function PartnerDashboardPage() {
                     <button
                       type="button"
                       onClick={() => cycleCourierStatus(selectedCourier.id)}
-                      className="partners-attention-cta"
+                      className="partners-btn-secondary partners-btn-full"
                     >
                       Zmień status kuriera →
                     </button>
@@ -1058,7 +1698,7 @@ export function PartnerDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddEventOpen((prev) => !prev)}
-                  className="partners-yellow-cta"
+                  className="partners-btn-primary"
                 >
                   + Dodaj wpis
                 </button>
@@ -1078,7 +1718,7 @@ export function PartnerDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setIsAddEventOpen(false)}
-                      className="partners-silver-btn"
+                      className="partners-btn-secondary partners-btn-sm"
                     >
                       Anuluj
                     </button>
@@ -1138,7 +1778,7 @@ export function PartnerDashboardPage() {
                         <option value="Dostawa grupowa">Dostawa grupowa</option>
                       </select>
                     </div>
-                    <button type="submit" className="partners-yellow-cta">
+                    <button type="submit" className="partners-btn-primary">
                       Zapisz wpis
                     </button>
                   </form>
@@ -1172,18 +1812,22 @@ export function PartnerDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleShiftMonth(-1)}
-                        className="partners-silver-btn"
+                        className="partners-btn-secondary partners-btn-sm"
                         aria-label="Poprzedni miesiąc"
                       >
                         ←
                       </button>
-                      <button type="button" onClick={handleJumpToday} className="partners-silver-btn">
+                      <button
+                        type="button"
+                        onClick={handleJumpToday}
+                        className="partners-btn-secondary partners-btn-sm"
+                      >
                         Dzisiaj
                       </button>
                       <button
                         type="button"
                         onClick={() => handleShiftMonth(1)}
-                        className="partners-silver-btn"
+                        className="partners-btn-secondary partners-btn-sm"
                         aria-label="Następny miesiąc"
                       >
                         →
@@ -1246,12 +1890,12 @@ export function PartnerDashboardPage() {
                   </div>
                 </section>
 
-                <aside className="partners-attention-card" aria-label="Agenda wybranego dnia">
+                <aside className="partners-side-card" aria-label="Agenda wybranego dnia">
                   <div>
-                    <p className="partners-rail__badge" style={{ marginBottom: '10px' }}>
+                    <p className="partners-eyebrow" style={{ marginBottom: '8px' }}>
                       PLAN DNIA
                     </p>
-                    <h2 className="partners-attention-card__title" style={{ fontSize: '28px', marginBottom: '20px' }}>
+                    <h2 className="partners-detail-name" style={{ marginBottom: '16px' }}>
                       {formatPolishFullDate(selectedDate)}
                     </h2>
 
@@ -1260,11 +1904,11 @@ export function PartnerDashboardPage() {
                         selectedDayEvents.map((ev) => (
                           <div key={ev.id} className="partners-agenda-item">
                             <div className="partners-agenda-item__top">
-                              <span className="partners-agenda-time">{ev.time}</span>
+                              <span className="partners-agenda-time partners-num">{ev.time}</span>
                               <span className="partners-agenda-kind">{ev.kind}</span>
                             </div>
                             <p className="partners-attention-item__name">{ev.title}</p>
-                            <p className="partners-attention-item__hint">
+                            <p className="partners-muted-sm">
                               {ev.location}
                               {ev.portions ? ` · ${ev.portions} porcji` : ''}
                               {ev.courierName ? ` · ${ev.courierName}` : ''}
@@ -1274,7 +1918,7 @@ export function PartnerDashboardPage() {
                       ) : (
                         <div className="partners-agenda-item">
                           <p className="partners-attention-item__name">Brak zaplanowanych wpisów</p>
-                          <p className="partners-attention-item__hint">
+                          <p className="partners-muted-sm">
                             Wybierz przycisk poniżej, aby zaplanować produkcję lub odbiór na ten dzień.
                           </p>
                         </div>
@@ -1285,7 +1929,7 @@ export function PartnerDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setIsAddEventOpen(true)}
-                    className="partners-attention-cta"
+                    className="partners-btn-secondary partners-btn-full"
                   >
                     + Zaplanuj na ten dzień
                   </button>
@@ -1307,7 +1951,7 @@ export function PartnerDashboardPage() {
               <section className="partners-surface-card">
                 <div className="partners-surface-card__head">
                   <h2 className="partners-surface-card__title">Aktywne zlecenia</h2>
-                  <span className="partners-surface-card__count">{orders.length} zlecenia</span>
+                  <span className="partners-surface-card__count">{orders.length} zleceń</span>
                 </div>
 
                 <div className="partners-table-wrap">
@@ -1326,30 +1970,20 @@ export function PartnerDashboardPage() {
                     <tbody>
                       {orders.map((order) => (
                         <tr key={order.id}>
-                          <td className="partners-cell-strong">{order.orderCode}</td>
+                          <td className="partners-cell-strong partners-num">{order.orderCode}</td>
                           <td>{order.itemsSummary}</td>
                           <td>{order.campusTarget}</td>
                           <td className="partners-num">{order.pickupWindow}</td>
                           <td className="partners-num">{formatPln(order.total)}</td>
                           <td>
-                            <span
-                              className={
-                                order.status === 'Wydane kurierowi'
-                                  ? 'partners-status-pill partners-status-pill--ready'
-                                  : order.status === 'W przygotowaniu'
-                                    ? 'partners-status-pill partners-status-pill--yellow'
-                                    : 'partners-status-pill partners-status-pill--silver'
-                              }
-                            >
-                              {order.status}
-                            </span>
+                            <StatusPill label={order.status} tone={getOrderTone(order.status)} />
                           </td>
                           <td>
                             {order.status !== 'Wydane kurierowi' ? (
                               <button
                                 type="button"
                                 onClick={() => advanceOrderStatus(order.id)}
-                                className="partners-yellow-cta partners-yellow-cta--sm"
+                                className="partners-btn-primary partners-btn-sm"
                               >
                                 {order.status === 'Nowe' ? 'Przygotuj' : 'Wydaj kurierowi'}
                               </button>
@@ -1441,13 +2075,13 @@ export function PartnerDashboardPage() {
                   </div>
 
                   {profileSaved && (
-                    <div className="partners-banner partners-banner--yellow" role="status">
+                    <div className="partners-banner partners-banner--teal" role="status">
                       Zapisano profil firmy partnerskiej.
                     </div>
                   )}
 
                   <div className="partners-profile-form__actions">
-                    <button type="submit" className="partners-yellow-cta">
+                    <button type="submit" className="partners-btn-primary">
                       Zapisz profil
                     </button>
                   </div>

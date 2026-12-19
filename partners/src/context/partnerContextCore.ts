@@ -88,9 +88,15 @@ export interface PartnerContextValue {
   products: PartnerProduct[];
   addProduct: (input: Omit<PartnerProduct, 'id' | 'status'>) => void;
   updateProductStock: (productId: string, nextStock: number) => void;
+  disableProduct: (productId: string) => void;
   batches: ProductionBatch[];
   addBatch: (input: { dishName: string; portions: number; dueTime: string }) => void;
   cycleBatchStatus: (batchId: string) => void;
+  setBatchStatus: (batchId: string, status: BatchStatus) => void;
+  updateBatch: (
+    batchId: string,
+    patch: { dishName?: string; portions?: number; dueTime?: string }
+  ) => void;
   orders: PartnerOrder[];
   advanceOrderStatus: (orderId: string) => void;
   couriers: PartnerCourier[];

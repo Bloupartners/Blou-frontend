@@ -118,6 +118,24 @@ const INITIAL_ORDERS: PartnerOrder[] = [
     total: 52,
     status: 'Wydane kurierowi',
   },
+  {
+    id: 'po-4',
+    orderCode: 'BL-4827',
+    itemsSummary: '2 × Pierogi ruskie, 1 × Sernik domowy',
+    pickupWindow: '12:25',
+    campusTarget: 'DS Riviera · Wydział MiNI',
+    total: 64,
+    status: 'W przygotowaniu',
+  },
+  {
+    id: 'po-5',
+    orderCode: 'BL-4830',
+    itemsSummary: '1 × Krem z pomidorów, 1 × Makaron z pesto',
+    pickupWindow: '12:45',
+    campusTarget: 'Akademik Żaczek',
+    total: 50,
+    status: 'Nowe',
+  },
 ];
 
 const INITIAL_COURIERS: PartnerCourier[] = [
@@ -392,6 +410,14 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const disableProduct = useCallback((productId: string) => {
+    setProducts((prev) =>
+      prev.map((item) =>
+        item.id === productId ? { ...item, stock: 0, status: 'Szkic' } : item
+      )
+    );
+  }, []);
+
   const addBatch = useCallback(
     (input: { dishName: string; portions: number; dueTime: string }) => {
       const nextNum = 41 + batches.length;
@@ -422,6 +448,42 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       })
     );
   }, []);
+
+  const setBatchStatus = useCallback((batchId: string, status: BatchStatus) => {
+    setBatches((prev) =>
+      prev.map((batch) => (batch.id === batchId ? { ...batch, status } : batch))
+    );
+  }, []);
+
+  const updateBatch = useCallback(
+    (
+      batchId: string,
+      patch: { dishName?: string; portions?: number; dueTime?: string }
+    ) => {
+      setBatches((prev) =>
+        prev.map((batch) => {
+          if (batch.id !== batchId) return batch;
+          const nextPortions =
+            patch.portions !== undefined && !Number.isNaN(patch.portions)
+              ? Math.max(1, Math.floor(patch.portions))
+              : batch.portions;
+          return {
+            ...batch,
+            dishName:
+              patch.dishName !== undefined && patch.dishName.trim()
+                ? patch.dishName.trim()
+                : batch.dishName,
+            portions: nextPortions,
+            dueTime:
+              patch.dueTime !== undefined && patch.dueTime.trim()
+                ? patch.dueTime.trim()
+                : batch.dueTime,
+          };
+        })
+      );
+    },
+    []
+  );
 
   const advanceOrderStatus = useCallback((orderId: string) => {
     setOrders((prev) =>
@@ -475,9 +537,12 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       products,
       addProduct,
       updateProductStock,
+      disableProduct,
       batches,
       addBatch,
       cycleBatchStatus,
+      setBatchStatus,
+      updateBatch,
       orders,
       advanceOrderStatus,
       couriers,
@@ -496,9 +561,12 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       products,
       addProduct,
       updateProductStock,
+      disableProduct,
       batches,
       addBatch,
       cycleBatchStatus,
+      setBatchStatus,
+      updateBatch,
       orders,
       advanceOrderStatus,
       couriers,
