@@ -408,17 +408,8 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  {/* Subtle cinematic framing vignette for badge & HUD contrast */}
+                  {/* Subtle cinematic framing vignette for badge contrast */}
                   <div className="lp-van-vignette" aria-hidden="true" />
-                </div>
-
-                {/* Bottom Frosted Route Progress HUD */}
-                <div className="lp-cinema-hud">
-                  <span>Kuchnia Blou</span>
-                  <div className="lp-cinema-track" aria-hidden="true">
-                    <div className="lp-cinema-fill" />
-                  </div>
-                  <strong>Pod drzwi akademika · ~15 min</strong>
                 </div>
               </div>
 
