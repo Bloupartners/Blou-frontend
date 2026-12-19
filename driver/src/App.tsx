@@ -136,7 +136,7 @@ function DriverPortalShell() {
         <main className="drv-auth-center">
           <div className="drv-auth-card">
             <div className="drv-auth-brand">
-              <img src="/blou-icon-v3.png" alt="Blou" width="34" height="34" className="drv-logo-badge" />
+              <img src="/apple-touch-icon.png" alt="Blou" width="34" height="34" className="drv-logo-badge" />
               <span className="blou-wordmark" translate="no">
                 Blou
               </span>
@@ -225,7 +225,7 @@ function DriverPortalShell() {
               className="drv-rail__brand"
               aria-label="Blou Kurier Home"
             >
-              <img src="/blou-icon-v3.png" alt="Blou" width="28" height="28" className="drv-logo-badge" />
+              <img src="/apple-touch-icon.png" alt="Blou" width="28" height="28" className="drv-logo-badge" />
             </button>
 
             <span className="drv-rail__caption">MAIN</span>

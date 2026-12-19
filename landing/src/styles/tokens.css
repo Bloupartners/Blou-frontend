@@ -2,16 +2,16 @@
   color-scheme: dark;
 
   /* Blou Brand & Surface Palette */
-  --bg-page: #300b16;
-  --bg-surface: #48222b;
+  --bg-page: #4d1223;
+  --bg-surface: #602d39;
   --bg-card-cream: #c1945d;
-  --bg-forest: #300b16;
-  --bg-forest-deep: #240710;
-  --bg-charcoal: #240710;
+  --bg-forest: #4d1223;
+  --bg-forest-deep: #420d1d;
+  --bg-charcoal: #420d1d;
 
-  --blou-plum: #300b16;
-  --blou-plum-deep: #240710;
-  --blou-plum-card: #48222b;
+  --blou-plum: #4d1223;
+  --blou-plum-deep: #420d1d;
+  --blou-plum-card: #602d39;
   --blou-sand: #c1945d;
   --blou-sand-hover: #cf9f67;
   --blou-blush: #e8bcae;

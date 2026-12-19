@@ -482,18 +482,18 @@
 
 /* Lower Sections on Deep Burgundy */
 .blou-lower-band {
-  background-color: #260912;
+  background-color: #421020;
   color: var(--blou-cream);
   border-top: 1px solid rgba(244, 213, 181, 0.1);
   padding: 56px 24px;
 }
 
 .blou-lower-band--menu {
-  background-color: #2b0a14;
+  background-color: #471122;
 }
 
 .blou-lower-band--steps {
-  background-color: #240710;
+  background-color: #420d1d;
   padding-bottom: 64px;
 }
 
@@ -608,7 +608,7 @@
 }
 
 .blou-panel {
-  background-color: #38131e;
+  background-color: #531c2c;
   color: var(--blou-cream);
   border-radius: 20px;
   padding: 30px;
@@ -689,7 +689,7 @@
 }
 
 .blou-partner-box {
-  background: linear-gradient(135deg, #3e1521 0%, #2c0b15 100%);
+  background: linear-gradient(135deg, #591e2f 0%, #481223 100%);
   color: var(--blou-cream);
   border-radius: 20px;
   padding: 34px 32px;
@@ -737,7 +737,7 @@
 }
 
 .blou-contact-card {
-  background-color: #38131e;
+  background-color: #531c2c;
   border: 1px solid rgba(244, 213, 181, 0.12);
   border-radius: 16px;
   padding: 22px 24px;
@@ -805,7 +805,7 @@
 }
 
 .app-footer {
-  background-color: #261118;
+  background-color: #3f1c28;
   color: var(--blou-cream);
   border-top: 1px solid rgba(244, 213, 181, 0.1);
 }

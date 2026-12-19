@@ -140,7 +140,7 @@ input:focus-visible {
 }
 
 .drv-logo-badge {
-  border-radius: 50%;
+  border-radius: 22%;
   background-color: transparent;
   padding: 0;
   display: block;

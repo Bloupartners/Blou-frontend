@@ -320,7 +320,7 @@ export function AdminLayout({ activeSection, onSelectSection, children }: AdminL
           title="Blou Command Center"
         >
           <img
-            src="/blou-icon-v3.png"
+            src="/apple-touch-icon.png"
             alt="Blou logo"
             width="34"
             height="34"

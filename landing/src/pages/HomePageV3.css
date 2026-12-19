@@ -4,11 +4,11 @@
   --lp-blue-text: #1c2a48;
   --lp-navy: #0b1d51;
   --lp-hero-gold: #f0cfae;
-  --lp-wine: #3a1220;
+  --lp-wine: #551a2f;
   --lp-pink: #f2dad5;
   --lp-cream: #f1e8d9;
   --lp-card: #f6ebe1;
-  --lp-partner: #461626;
+  --lp-partner: #611f35;
 
   font-family: var(--font-family-sans);
   overflow-x: clip;
@@ -59,8 +59,8 @@
 .lp-hero {
   position: relative;
   background:
-    radial-gradient(ellipse at 55% 45%, #46222a 0%, rgba(70, 34, 42, 0) 60%),
-    linear-gradient(180deg, #3a1220 0%, #33101c 55%, #280d16 100%);
+    radial-gradient(ellipse at 55% 45%, #5e2e38 0%, rgba(94, 46, 56, 0) 60%),
+    linear-gradient(180deg, #551a2f 0%, #4e192b 55%, #431625 100%);
   color: var(--blou-cream);
   padding-bottom: 64px;
 }
@@ -174,7 +174,7 @@
   aspect-ratio: 4 / 3;
   border-radius: 24px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 42%, #552332 0%, #2a0c16 82%);
+  background: radial-gradient(circle at 50% 42%, #6e2d41 0%, #461425 82%);
   border: 1px solid rgba(240, 207, 174, 0.24);
   box-shadow:
     0 28px 56px rgba(10, 2, 6, 0.58),
@@ -471,7 +471,7 @@
   border-radius: 20px;
   overflow: hidden;
   border: 1px solid rgba(58, 18, 32, 0.22);
-  background-color: #260a13;
+  background-color: #421121;
   box-shadow: 0 16px 32px rgba(38, 10, 19, 0.28);
 }
 
@@ -502,67 +502,256 @@
   box-shadow: 0 0 8px var(--lp-blue);
 }
 
-.lp-cinema-svg {
+.lp-van-cinema {
+  position: relative;
   width: 100%;
-  height: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background-color: #2f2a27;
+}
+
+.lp-van-bg-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  animation: lpStreetPan 15s linear infinite;
+  will-change: transform;
+}
+
+.lp-van-bg-img {
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
 }
 
-/* Motion Keyframes for Video-Style Truck Scene */
-.lp-skyline-far {
-  animation: lpParallaxSlow 24s linear infinite;
+.lp-van-road-track {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 29%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
+  animation: lpRoadPan 3.6s linear infinite;
+  will-change: transform;
 }
 
-.lp-skyline-mid {
-  animation: lpParallaxMid 13s linear infinite;
+.lp-van-road-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  user-select: none;
 }
 
-.lp-road-dashes {
-  animation: lpRoadScroll 1.8s linear infinite;
+.lp-van-rig {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  width: 82%;
+  aspect-ratio: 640 / 360;
+  transform: translate3d(-50%, 0, 0);
+  animation: lpVanCruise 8.5s ease-in-out infinite;
+  will-change: transform;
+  pointer-events: none;
 }
 
-.lp-van-body {
-  animation: lpVanBounce 0.9s ease-in-out infinite;
+.lp-van-shadow {
+  position: absolute;
+  left: 15%;
+  right: 14%;
+  bottom: 5.5%;
+  height: 8.5%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(16, 10, 10, 0.62) 0%,
+    rgba(16, 10, 10, 0.34) 55%,
+    rgba(16, 10, 10, 0) 80%
+  );
+  filter: blur(4px);
 }
 
-.lp-wheel-spin {
-  animation: lpWheelSpin 0.65s linear infinite;
+.lp-van-chassis {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 80%;
+  animation: lpVanSuspension 1.45s ease-in-out infinite;
+  will-change: transform;
 }
 
-@keyframes lpParallaxSlow {
+.lp-van-body-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.lp-van-wheel {
+  position: absolute;
+  width: 7.66%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+}
+
+.lp-van-wheel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 8, 10, 0.36) 0%,
+    rgba(16, 8, 10, 0) 42%,
+    rgba(16, 8, 10, 0.2) 100%
+  );
+  pointer-events: none;
+}
+
+.lp-van-wheel--rear {
+  left: 25.86%;
+  top: 79.58%;
+}
+
+.lp-van-wheel--front {
+  left: 76.8%;
+  top: 79.44%;
+}
+
+.lp-van-wheel-spin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: lpWheelSpin 0.8s linear infinite;
+  will-change: transform;
+  user-select: none;
+}
+
+.lp-van-headlight-glow {
+  position: absolute;
+  left: 92%;
+  top: 50%;
+  width: 22%;
+  height: 20%;
+  transform: translateY(-20%);
+  background: radial-gradient(
+    ellipse at 0% 50%,
+    rgba(255, 240, 200, 0.5) 0%,
+    rgba(255, 224, 168, 0.2) 45%,
+    rgba(255, 224, 168, 0) 78%
+  );
+  clip-path: polygon(0 36%, 100% 0%, 100% 100%, 0 64%);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.lp-van-exhaust {
+  position: absolute;
+  left: 11.5%;
+  top: 76%;
+  width: 12%;
+  height: 10%;
+  pointer-events: none;
+}
+
+.lp-van-puff {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 232, 222, 0.42) 0%, rgba(242, 232, 222, 0) 72%);
+  opacity: 0;
+  animation: lpExhaustDrift 1.9s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.lp-van-puff--2 {
+  animation-delay: 0.62s;
+}
+
+.lp-van-puff--3 {
+  animation-delay: 1.24s;
+}
+
+.lp-van-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(26, 10, 16, 0.38) 0%, rgba(26, 10, 16, 0) 24%),
+    linear-gradient(0deg, rgba(24, 9, 14, 0.52) 0%, rgba(24, 9, 14, 0) 26%),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(20, 8, 12, 0.28) 100%);
+}
+
+@keyframes lpStreetPan {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-640px);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-@keyframes lpParallaxMid {
+@keyframes lpRoadPan {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-640px);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-@keyframes lpRoadScroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-86px);
-  }
-}
-
-@keyframes lpVanBounce {
+@keyframes lpVanCruise {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translate3d(-50%, 0, 0);
   }
-  50% {
-    transform: translateY(-2.5px);
+  35% {
+    transform: translate3d(-48.6%, 0, 0);
+  }
+  70% {
+    transform: translate3d(-51.3%, 0, 0);
+  }
+}
+
+@keyframes lpVanSuspension {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  28% {
+    transform: translate3d(0, -1.6px, 0) rotate(-0.18deg);
+  }
+  58% {
+    transform: translate3d(0, 0.6px, 0) rotate(0.14deg);
+  }
+  82% {
+    transform: translate3d(0, -0.9px, 0) rotate(-0.08deg);
+  }
+}
+
+@keyframes lpExhaustDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45);
+  }
+  20% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-42px, -10px, 0) scale(1.9);
   }
 }
 
@@ -766,7 +955,7 @@
   margin-top: 56px;
   padding: 36px 24px 34px;
   border-radius: 22px;
-  background: linear-gradient(180deg, #4b1829 0%, #3f1322 100%);
+  background: linear-gradient(180deg, #662138 0%, #5a1b31 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 18px 40px rgba(60, 15, 30, 0.3);
   text-align: center;
@@ -861,11 +1050,12 @@
     transform: none;
   }
 
-  .lp-skyline-far,
-  .lp-skyline-mid,
-  .lp-road-dashes,
-  .lp-van-body,
-  .lp-wheel-spin,
+  .lp-van-bg-track,
+  .lp-van-road-track,
+  .lp-van-rig,
+  .lp-van-chassis,
+  .lp-van-wheel-spin,
+  .lp-van-puff,
   .lp-cinema-fill {
     animation: none;
   }

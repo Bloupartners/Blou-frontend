@@ -10,10 +10,10 @@
   --bg-soft: #f5e4df;
   --bg-card: #f6ebe1;
 
-  --wine: #3a1220;
-  --wine-deep: #280d16;
-  --wine-hover: #2c0d18;
-  --burgundy: #461626;
+  --wine: #551a2f;
+  --wine-deep: #431625;
+  --wine-hover: #481527;
+  --burgundy: #611f35;
   --plum-muted: #6a4650;
   --plum-soft: #5b3440;
   --hero-gold: #f0cfae;
@@ -74,7 +74,7 @@ a {
 
 /* ========== Header (Deep Wine Gradient matching localhost:5173) ========== */
 .webapp-header {
-  background: linear-gradient(180deg, #3a1220 0%, #310f1b 100%);
+  background: linear-gradient(180deg, #551a2f 0%, #4c172a 100%);
   border-bottom: 1px solid rgba(240, 207, 174, 0.18);
   position: sticky;
   top: 0;
@@ -771,7 +771,7 @@ a {
   margin-top: 38px;
   padding: 28px 32px;
   border-radius: 22px;
-  background: linear-gradient(180deg, #4b1829 0%, #3f1322 100%);
+  background: linear-gradient(180deg, #662138 0%, #5a1b31 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 18px 40px rgba(60, 15, 30, 0.26);
   color: var(--hero-gold);

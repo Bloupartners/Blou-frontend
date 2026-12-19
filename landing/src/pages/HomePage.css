@@ -4,11 +4,11 @@
   --lp-blue-text: #1c2a48;
   --lp-navy: #0b1d51;
   --lp-hero-gold: #f0cfae;
-  --lp-wine: #3a1220;
+  --lp-wine: #551a2f;
   --lp-pink: #f2dad5;
   --lp-cream: #f1e8d9;
   --lp-card: #f6ebe1;
-  --lp-partner: #461626;
+  --lp-partner: #611f35;
 
   font-family: var(--font-family-sans);
   overflow-x: clip;
@@ -59,8 +59,8 @@
 .lp-hero {
   position: relative;
   background:
-    radial-gradient(ellipse at 55% 45%, #46222a 0%, rgba(70, 34, 42, 0) 60%),
-    linear-gradient(180deg, #3a1220 0%, #33101c 55%, #280d16 100%);
+    radial-gradient(ellipse at 55% 45%, #5e2e38 0%, rgba(94, 46, 56, 0) 60%),
+    linear-gradient(180deg, #551a2f 0%, #4e192b 55%, #431625 100%);
   color: var(--blou-cream);
   padding-bottom: 64px;
 }
@@ -314,7 +314,7 @@
   margin-top: 56px;
   padding: 36px 24px 34px;
   border-radius: 22px;
-  background: linear-gradient(180deg, #4b1829 0%, #3f1322 100%);
+  background: linear-gradient(180deg, #662138 0%, #5a1b31 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 18px 40px rgba(60, 15, 30, 0.3);
   text-align: center;
