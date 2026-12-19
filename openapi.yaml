@@ -1,0 +1,3319 @@
+openapi: 3.0.3
+info:
+  title: Blou Platform API
+  version: 1.0.0
+  description: >
+    OpenAPI 3.0.3 contract derived from the Blou multi-portal frontend audit
+    (landing, webapp, partners, driver, admin). Companion document:
+    API_REQUIREMENTS.md.
+servers:
+  - url: "{baseUrl}"
+    description: Configurable backend base URL (VITE_API_BASE_URL / VITE_API_URL)
+    variables:
+      baseUrl:
+        default: http://localhost:8080
+tags:
+  - name: System
+    description: Health and connectivity checks
+  - name: Auth
+    description: Registration, login, OTP, password reset, refresh, logout, and session hydration
+  - name: Public Catalog
+    description: Landing page hero slides, categories, food types, dishes, and campus pickup slots
+  - name: Customer
+    description: Customer profile and checkout/orders
+  - name: Partners
+    description: Restaurant onboarding requests, menu catalog, batches, couriers, calendar, and orders
+  - name: Driver
+    description: Courier deliveries, spatial map layers, wallet earnings, and dispatch alerts
+  - name: Admin
+    description: Command center analytics, fleet telemetry, orders board, partners, tasks, inbox, updates, and preferences
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    RefreshCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+  responses:
+    BadRequest:
+      description: Invalid request parameters or validation error
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    Unauthorized:
+      description: Missing, invalid, or expired authentication credentials
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    Forbidden:
+      description: Authenticated user lacks required role or account is not approved
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    Conflict:
+      description: Resource conflict or invalid state transition
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    PayloadTooLarge:
+      description: Uploaded file exceeds maximum allowed size
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+  schemas:
+    Role:
+      type: string
+      enum: [ADMIN, VENDOR, COURIER, CUSTOMER, OWNER]
+    ClientPortal:
+      type: string
+      enum: [LANDING, PARTNERS, MOBILE, ADMIN, DRIVER]
+    TimeRange:
+      type: string
+      enum: [Week, Month, Quarter]
+    OrderStage:
+      type: string
+      enum: [to_pack, packed, shipped, delivered, returned]
+    OrderChannel:
+      type: string
+      enum: [Web app, Campus kiosk, Partner direct]
+    PartnerStatus:
+      type: string
+      enum: [Active, Pending Contract, Review]
+    VerificationStatus:
+      type: string
+      enum: [none, pending, approved]
+    PartnerProductCategory:
+      type: string
+      enum: ["Dania główne", Zupy, Wege, Desery]
+    BatchStatus:
+      type: string
+      enum: [Zaplanowane, "W produkcji", Gotowe]
+    PartnerOrderStatus:
+      type: string
+      enum: [Nowe, "W przygotowaniu", "Wydane kurierowi"]
+    CourierStatus:
+      type: string
+      enum: ["W trasie", "Oczekuje na odbiór", "Dostępny", Przerwa]
+    DeliveryStatus:
+      type: string
+      enum: ["Do odbioru", "W drodze", Dostarczono]
+    AdminDriverStatus:
+      type: string
+      enum: [On Shift, Delivering, Break]
+    CalendarEventKind:
+      type: string
+      enum: [Produkcja, "Odbiór kurierski", "Dostawa grupowa"]
+    TaskBucket:
+      type: string
+      enum: [overdue, today, upcoming, completed]
+    TaskCategory:
+      type: string
+      enum: [Contracts, Payouts, Operations, Support]
+    TaskPriority:
+      type: string
+      enum: [High, Medium, Low]
+    UpdateKind:
+      type: string
+      enum: [Report, Contract, System, Alert]
+    AdminThemeId:
+      type: string
+      enum: [white, gold, green, pink, purple, blue, gray, red, orange, teal]
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    ProblemDetail:
+      type: object
+      required: [title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+    MapCoord:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+    UserSummary:
+      type: object
+      required: [id, fullName, email, roles]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        phoneNumber:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+        phoneVerified:
+          type: boolean
+        locale:
+          type: string
+        roleTitle:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        defaultPickupPoint:
+          type: string
+        partnerId:
+          type: string
+          format: uuid
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        lastActivityAt:
+          type: string
+          format: date-time
+        sessionExpiresAt:
+          type: string
+          format: date-time
+    WebTokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, newUser]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+        newUser:
+          type: boolean
+        user:
+          $ref: "#/components/schemas/UserSummary"
+    HeroSlide:
+      type: object
+      required: [id, image, alt, title, subtitle, tag, price, isCutout]
+      properties:
+        id:
+          type: string
+        image:
+          type: string
+        alt:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        tag:
+          type: string
+        price:
+          type: string
+        isCutout:
+          type: boolean
+    FoodType:
+      type: object
+      required: [id, code, nameEn, namePl, sortOrder]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        nameEn:
+          type: string
+        namePl:
+          type: string
+        iconKey:
+          type: string
+          nullable: true
+        sortOrder:
+          type: integer
+    MenuCategory:
+      type: object
+      required: [id, name, sortOrder, active, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        sortOrder:
+          type: integer
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    ClientDish:
+      type: object
+      required: [id, name, badge, shortDesc, detailDesc, category, vendorName, pickupWindow, price, currency, stock, available, image, isVeg, bases, sauces]
+      properties:
+        id:
+          type: string
+        categoryId:
+          type: string
+          nullable: true
+        category:
+          type: string
+        foodType:
+          type: string
+          nullable: true
+        name:
+          type: string
+        badge:
+          type: string
+        shortDesc:
+          type: string
+        detailDesc:
+          type: string
+        vendorName:
+          type: string
+        pickupWindow:
+          type: string
+        price:
+          type: number
+        netPrice:
+          type: number
+        currency:
+          type: string
+          enum: [PLN]
+        vatRate:
+          type: number
+        stock:
+          type: integer
+        available:
+          type: boolean
+        image:
+          type: string
+        isVeg:
+          type: boolean
+        bases:
+          type: array
+          items:
+            type: string
+        sauces:
+          type: array
+          items:
+            type: string
+        allergens:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    DishPageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientDish"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+    PickupPoint:
+      type: object
+      required: [id, label, active]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        address:
+          type: string
+        active:
+          type: boolean
+    PickupSlot:
+      type: object
+      required: [id, label, startTime, endTime]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+    CustomerProfile:
+      type: object
+      required: [id, fullName, email, defaultPickupPoint]
+      properties:
+        id:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        defaultPickupPoint:
+          type: string
+    ClientOrderItem:
+      type: object
+      required: [name, quantity, unitPrice]
+      properties:
+        dishId:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          type: number
+        base:
+          type: string
+        sauce:
+          type: string
+        details:
+          type: string
+    ClientOrder:
+      type: object
+      required: [id, pickupCode, createdAt, vendorName, pickupPoint, pickupTime, status, items, total]
+      properties:
+        id:
+          type: string
+        pickupCode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        vendorName:
+          type: string
+        pickupPoint:
+          type: string
+        pickupTime:
+          type: string
+        status:
+          type: string
+          enum: ["Przyjęte", "W przygotowaniu", "W drodze", "Gotowe do odbioru"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientOrderItem"
+        total:
+          type: number
+    ClientOrderPageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientOrder"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+    PartnerProfile:
+      type: object
+      required: [companyName, nip, contactPerson, contactEmail, contactPhone, pickupAddress, contractNote, verificationStatus]
+      properties:
+        id:
+          type: string
+        companyName:
+          type: string
+        nip:
+          type: string
+        contactPerson:
+          type: string
+        contactEmail:
+          type: string
+          format: email
+        contactPhone:
+          type: string
+        pickupAddress:
+          type: string
+        contractNote:
+          type: string
+        verificationStatus:
+          $ref: "#/components/schemas/VerificationStatus"
+        submittedAt:
+          type: string
+          format: date-time
+    PartnerOverview:
+      type: object
+      required: [date, todayOrdersCount, awaitingPickupCount, totalPortionsInProduction, activeBatchesCount, todayRevenuePln, lowStockCount]
+      properties:
+        date:
+          type: string
+          format: date
+        todayOrdersCount:
+          type: integer
+        awaitingPickupCount:
+          type: integer
+        totalPortionsInProduction:
+          type: integer
+        activeBatchesCount:
+          type: integer
+        todayRevenuePln:
+          type: number
+        lowStockCount:
+          type: integer
+    PartnerProduct:
+      type: object
+      required: [id, name, description, category, netPrice, grossPrice, stock, pickupWindow, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          $ref: "#/components/schemas/PartnerProductCategory"
+        netPrice:
+          type: number
+        grossPrice:
+          type: number
+        stock:
+          type: integer
+        pickupWindow:
+          type: string
+        availableFrom:
+          type: string
+          format: date
+        availableTo:
+          type: string
+          format: date
+        expiryDate:
+          type: string
+          format: date
+        imageUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [Aktywne, Szkic, "Niedostępne"]
+    ProductionBatch:
+      type: object
+      required: [id, code, dishName, portions, dueTime, status]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        dishName:
+          type: string
+        portions:
+          type: integer
+        dueTime:
+          type: string
+        status:
+          $ref: "#/components/schemas/BatchStatus"
+    PartnerOrder:
+      type: object
+      required: [id, orderCode, itemsSummary, pickupWindow, campusTarget, total, status]
+      properties:
+        id:
+          type: string
+        orderCode:
+          type: string
+        itemsSummary:
+          type: string
+        pickupWindow:
+          type: string
+        campusTarget:
+          type: string
+        total:
+          type: number
+        status:
+          $ref: "#/components/schemas/PartnerOrderStatus"
+    PartnerCourier:
+      type: object
+      required: [id, name, initials, vehicle, status, currentZone, assignedOrder, eta, deliveriesToday, rating, phone]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        initials:
+          type: string
+        vehicle:
+          type: string
+        status:
+          $ref: "#/components/schemas/CourierStatus"
+        currentZone:
+          type: string
+        assignedOrder:
+          type: string
+        eta:
+          type: string
+        deliveriesToday:
+          type: integer
+        rating:
+          type: number
+        phone:
+          type: string
+    PartnerCalendarEvent:
+      type: object
+      required: [id, date, time, title, location, kind]
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+        title:
+          type: string
+        location:
+          type: string
+        kind:
+          $ref: "#/components/schemas/CalendarEventKind"
+        portions:
+          type: integer
+        courierName:
+          type: string
+    DriverDelivery:
+      type: object
+      required: [id, orderCode, restaurantName, pickupAddress, campusDropoff, timeWindow, bagsCount, customerInitials, status, routeShort, arrivalLabel, distanceKm, etaMinutes, shiftDuration, payoutPln, dispatcherName, dispatcherInitials, dispatcherPhone, mapStart, mapWaypoints, mapEnd]
+      properties:
+        id:
+          type: string
+        orderCode:
+          type: string
+        restaurantName:
+          type: string
+        pickupAddress:
+          type: string
+        campusDropoff:
+          type: string
+        timeWindow:
+          type: string
+        bagsCount:
+          type: integer
+        customerInitials:
+          type: string
+        status:
+          $ref: "#/components/schemas/DeliveryStatus"
+        routeShort:
+          type: string
+        arrivalLabel:
+          type: string
+        distanceKm:
+          type: number
+        etaMinutes:
+          type: integer
+        shiftDuration:
+          type: string
+        payoutPln:
+          type: number
+        dispatcherName:
+          type: string
+        dispatcherInitials:
+          type: string
+        dispatcherPhone:
+          type: string
+        mapStart:
+          $ref: "#/components/schemas/MapCoord"
+        mapWaypoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapCoord"
+        mapEnd:
+          $ref: "#/components/schemas/MapCoord"
+    DriverWalletSummary:
+      type: object
+      required: [todayEarningsPln, completedCount, campusBonusPln, nextPayoutLabel, runs]
+      properties:
+        todayEarningsPln:
+          type: number
+        completedCount:
+          type: integer
+        campusBonusPln:
+          type: number
+        nextPayoutLabel:
+          type: string
+        runs:
+          type: array
+          items:
+            type: object
+            required: [deliveryId, orderCode, routeShort, timeWindow, distanceKm, payoutPln, status]
+            properties:
+              deliveryId:
+                type: string
+              orderCode:
+                type: string
+              routeShort:
+                type: string
+              timeWindow:
+                type: string
+              distanceKm:
+                type: number
+              payoutPln:
+                type: number
+              status:
+                $ref: "#/components/schemas/DeliveryStatus"
+    DriverAlert:
+      type: object
+      required: [id, title, message, badge, tone, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        badge:
+          type: string
+        tone:
+          type: string
+          enum: [gold, beige]
+        createdAt:
+          type: string
+          format: date-time
+    AdminThemeConfig:
+      type: object
+      required: [activeThemeId, overlayOpacity, glassBlur, backgrounds]
+      properties:
+        activeThemeId:
+          $ref: "#/components/schemas/AdminThemeId"
+        overlayOpacity:
+          type: number
+          minimum: 0.25
+          maximum: 0.95
+        glassBlur:
+          type: integer
+          minimum: 4
+          maximum: 32
+        backgrounds:
+          type: object
+          additionalProperties:
+            type: string
+    AdminSearchHit:
+      type: object
+      required: [id, title, meta, badge, target]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        meta:
+          type: string
+        badge:
+          type: string
+        target:
+          type: string
+          enum: [dashboard, fleet, data, orders, partners, tasks, messages, updates]
+    DriverSummary:
+      type: object
+      required: [id, name, initials, avatarColor, vehicle, zone, completedToday, activeRuns, onTimeRate, status, etaMin, distanceKm, speedKmh, currentOrderCode, dropoffPoint, mapX, mapY, routePath]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        initials:
+          type: string
+        avatarColor:
+          type: string
+        vehicle:
+          type: string
+        zone:
+          type: string
+        completedToday:
+          type: integer
+        activeRuns:
+          type: integer
+        onTimeRate:
+          type: string
+        status:
+          $ref: "#/components/schemas/AdminDriverStatus"
+        etaMin:
+          type: integer
+        distanceKm:
+          type: number
+        speedKmh:
+          type: integer
+        currentOrderCode:
+          type: string
+        dropoffPoint:
+          type: string
+        mapX:
+          type: number
+        mapY:
+          type: number
+        routePath:
+          type: string
+    AdminOrderRecord:
+      type: object
+      required: [id, orderCode, customerName, customerInitials, partnerName, items, placedAt, channel, total, stage, paymentStatus]
+      properties:
+        id:
+          type: string
+        orderCode:
+          type: string
+        customerName:
+          type: string
+        customerInitials:
+          type: string
+        partnerName:
+          type: string
+        items:
+          type: array
+          items:
+            type: string
+        placedAt:
+          type: string
+          format: date-time
+        placedLabel:
+          type: string
+        channel:
+          $ref: "#/components/schemas/OrderChannel"
+        total:
+          type: number
+        stage:
+          $ref: "#/components/schemas/OrderStage"
+        paymentStatus:
+          type: string
+          enum: [Paid, Awaiting payment, Refunded]
+    PartnerRecord:
+      type: object
+      required: [id, name, nip, address, category, contactPerson, contactEmail, status, monthlyRevenue, ordersCount, rating, contractNumber]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        nip:
+          type: string
+        address:
+          type: string
+        category:
+          type: string
+        contactPerson:
+          type: string
+        contactEmail:
+          type: string
+          format: email
+        status:
+          $ref: "#/components/schemas/PartnerStatus"
+        monthlyRevenue:
+          type: number
+        ordersCount:
+          type: integer
+        rating:
+          type: number
+        contractNumber:
+          type: string
+    ClientRecord:
+      type: object
+      required: [id, name, email, campusZone, ordersCount, totalSpent, lastOrderAt, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        campusZone:
+          type: string
+        ordersCount:
+          type: integer
+        totalSpent:
+          type: number
+        lastOrderAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [Active, VIP, Dormant]
+    ClientRecordPageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientRecord"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+    SaleRecord:
+      type: object
+      required: [id, orderCode, clientName, partnerName, campusDropoff, amount, commission, paymentStatus, timestamp]
+      properties:
+        id:
+          type: string
+        orderCode:
+          type: string
+        clientName:
+          type: string
+        partnerName:
+          type: string
+        campusDropoff:
+          type: string
+        amount:
+          type: number
+        commission:
+          type: number
+        paymentStatus:
+          type: string
+          enum: [Paid, Pending, Refunded]
+        timestamp:
+          type: string
+          format: date-time
+    SaleRecordPageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleRecord"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+    AdminTask:
+      type: object
+      required: [id, title, subtitle, bucket, category, priority, dueLabel, assigneeInitials, completed]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        bucket:
+          $ref: "#/components/schemas/TaskBucket"
+        category:
+          $ref: "#/components/schemas/TaskCategory"
+        priority:
+          $ref: "#/components/schemas/TaskPriority"
+        dueLabel:
+          type: string
+        assigneeInitials:
+          type: string
+        completed:
+          type: boolean
+    ChatMessage:
+      type: object
+      required: [id, sender, text, time]
+      properties:
+        id:
+          type: string
+        sender:
+          type: string
+          enum: [them, admin]
+        text:
+          type: string
+        time:
+          type: string
+        attachment:
+          type: object
+          properties:
+            name:
+              type: string
+            size:
+              type: string
+            url:
+              type: string
+    MessageThread:
+      type: object
+      required: [id, name, role, company, email, unreadCount, linkedLabel, linkedAmount, linkedStatus, messages]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+          format: email
+        unreadCount:
+          type: integer
+        linkedLabel:
+          type: string
+        linkedAmount:
+          type: string
+        linkedStatus:
+          type: string
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+    AdminUpdateItem:
+      type: object
+      required: [id, title, summary, kind, collection, meta, tone, saved]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        kind:
+          $ref: "#/components/schemas/UpdateKind"
+        collection:
+          type: string
+        meta:
+          type: string
+        highlight:
+          type: string
+        tone:
+          type: string
+          enum: [coral, dark, soft]
+        saved:
+          type: boolean
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [System]
+      summary: Backend reachability and health status
+      security: []
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        "503":
+          description: Service unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /api/v1/auth/register:
+    post:
+      operationId: registerCustomer
+      tags: [Auth]
+      summary: Register a new customer account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password, consentAccepted]
+              properties:
+                fullName:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                consentAccepted:
+                  type: boolean
+      responses:
+        "201":
+          description: Customer created and tokens issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebTokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      tags: [Auth]
+      summary: Authenticate existing user for the requested portal
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                password:
+                  type: string
+                portal:
+                  $ref: "#/components/schemas/ClientPortal"
+      responses:
+        "200":
+          description: Authenticated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebTokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/auth/otp/request:
+    post:
+      operationId: requestOtp
+      tags: [Auth]
+      summary: Request SMS OTP login code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phoneNumber]
+              properties:
+                phoneNumber:
+                  type: string
+      responses:
+        "200":
+          description: OTP sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [expiresAt]
+                properties:
+                  expiresAt:
+                    type: string
+                    format: date-time
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      tags: [Auth]
+      summary: Verify SMS OTP code and issue tokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phoneNumber, code]
+              properties:
+                phoneNumber:
+                  type: string
+                code:
+                  type: string
+                fullName:
+                  type: string
+      responses:
+        "200":
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebTokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/auth/password-reset/request:
+    post:
+      operationId: requestPasswordReset
+      tags: [Auth]
+      summary: Request password reset email link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "202":
+          description: Reset link dispatched if account exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/auth/admin/register:
+    post:
+      operationId: registerAdmin
+      tags: [Auth]
+      summary: Register a new administrator account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password]
+              properties:
+                fullName:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                roleTitle:
+                  type: string
+      responses:
+        "201":
+          description: Administrator account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [Auth]
+      summary: Refresh access token and slide session idle timer
+      security:
+        - RefreshCookie: []
+      responses:
+        "200":
+          description: Access token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebTokenResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: Revoke active session and refresh cookie
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum: [manual, inactivity]
+      responses:
+        "204":
+          description: Logged out
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [Auth]
+      summary: Fetch current authenticated user and session expiration
+      responses:
+        "200":
+          description: Active user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/public/hero-slides:
+    get:
+      operationId: listHeroSlides
+      tags: [Public Catalog]
+      summary: List featured landing page slideshow dishes
+      security: []
+      responses:
+        "200":
+          description: Hero slides
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HeroSlide"
+
+  /api/v1/categories:
+    get:
+      operationId: listCategories
+      tags: [Public Catalog]
+      summary: List active menu categories
+      security: []
+      parameters:
+        - in: query
+          name: active
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Menu categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuCategory"
+
+  /api/v1/food-types:
+    get:
+      operationId: listFoodTypes
+      tags: [Public Catalog]
+      summary: List food-type dictionary entries
+      security: []
+      responses:
+        "200":
+          description: Food types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FoodType"
+
+  /api/v1/dishes:
+    get:
+      operationId: listDishes
+      tags: [Public Catalog]
+      summary: Search, filter, and sort customer dish catalog
+      security: []
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: veg
+          schema:
+            type: boolean
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [default, price-asc, price-desc]
+        - in: query
+          name: pickupPointId
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Paginated dish catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DishPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/dishes/{dishId}:
+    get:
+      operationId: getDishById
+      tags: [Public Catalog]
+      summary: Fetch single dish details with bases and sauces
+      security: []
+      parameters:
+        - in: path
+          name: dishId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dish detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientDish"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/pickup-points:
+    get:
+      operationId: listPickupPoints
+      tags: [Public Catalog]
+      summary: List campus pickup points and time slots
+      security: []
+      responses:
+        "200":
+          description: Pickup points and slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points, slots]
+                properties:
+                  points:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PickupPoint"
+                  slots:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PickupSlot"
+
+  /api/v1/customer/profile:
+    get:
+      operationId: getCustomerProfile
+      tags: [Customer]
+      summary: Load signed-in customer profile
+      responses:
+        "200":
+          description: Customer profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    patch:
+      operationId: updateCustomerProfile
+      tags: [Customer]
+      summary: Update signed-in customer profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                defaultPickupPoint:
+                  type: string
+      responses:
+        "200":
+          description: Updated customer profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/customer/orders:
+    get:
+      operationId: listCustomerOrders
+      tags: [Customer]
+      summary: List customer active and past orders
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Paginated customer orders
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientOrderPageResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createCustomerOrder
+      tags: [Customer]
+      summary: Place checkout order and atomically decrement dish stock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pickupPoint, pickupTime, items]
+              properties:
+                pickupPoint:
+                  type: string
+                pickupTime:
+                  type: string
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [dishId, quantity]
+                    properties:
+                      dishId:
+                        type: string
+                      quantity:
+                        type: integer
+                        minimum: 1
+                      base:
+                        type: string
+                      sauce:
+                        type: string
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientOrder"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/partners/access-requests:
+    post:
+      operationId: submitPartnerAccessRequest
+      tags: [Partners]
+      summary: Submit restaurant partner contract verification request
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [companyName, nip, contactPerson, contactEmail, contactPhone, pickupAddress, consentAccepted]
+              properties:
+                companyName:
+                  type: string
+                nip:
+                  type: string
+                contactPerson:
+                  type: string
+                contactEmail:
+                  type: string
+                  format: email
+                contactPhone:
+                  type: string
+                pickupAddress:
+                  type: string
+                contractNote:
+                  type: string
+                consentAccepted:
+                  type: boolean
+      responses:
+        "201":
+          description: Verification request submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/partners/me/profile:
+    get:
+      operationId: getPartnerProfile
+      tags: [Partners]
+      summary: Load authenticated partner profile
+      responses:
+        "200":
+          description: Partner profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    patch:
+      operationId: updatePartnerProfile
+      tags: [Partners]
+      summary: Update authenticated partner profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                companyName:
+                  type: string
+                nip:
+                  type: string
+                pickupAddress:
+                  type: string
+                contactEmail:
+                  type: string
+                  format: email
+                contactPhone:
+                  type: string
+                contactPerson:
+                  type: string
+      responses:
+        "200":
+          description: Updated partner profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/partners/me/overview:
+    get:
+      operationId: getPartnerOverview
+      tags: [Partners]
+      summary: Fetch daily partner dashboard KPIs
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Partner KPI overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOverview"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/partners/me/products:
+    get:
+      operationId: listPartnerProducts
+      tags: [Partners]
+      summary: List partner menu products
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Partner products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerProduct"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createPartnerProduct
+      tags: [Partners]
+      summary: Create a new partner product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, description, category, netPrice, grossPrice, stock, pickupWindow]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                category:
+                  $ref: "#/components/schemas/PartnerProductCategory"
+                netPrice:
+                  type: number
+                grossPrice:
+                  type: number
+                stock:
+                  type: integer
+                  minimum: 0
+                pickupWindow:
+                  type: string
+                availableFrom:
+                  type: string
+                  format: date
+                availableTo:
+                  type: string
+                  format: date
+                expiryDate:
+                  type: string
+                  format: date
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerProduct"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/partners/me/products/{productId}/stock:
+    patch:
+      operationId: updatePartnerProductStock
+      tags: [Partners]
+      summary: Update product portion stock count
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stock]
+              properties:
+                stock:
+                  type: integer
+                  minimum: 0
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerProduct"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/partners/me/products/{productId}/image:
+    post:
+      operationId: uploadPartnerProductImage
+      tags: [Partners]
+      summary: Upload a product image (max 5 MB)
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Image uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imageUrl]
+                properties:
+                  imageUrl:
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+
+  /api/v1/partners/me/batches:
+    get:
+      operationId: listPartnerBatches
+      tags: [Partners]
+      summary: List kitchen production batches
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/BatchStatus"
+      responses:
+        "200":
+          description: Production batches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductionBatch"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createPartnerBatch
+      tags: [Partners]
+      summary: Create a new kitchen production batch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dishName, portions, dueTime]
+              properties:
+                dishName:
+                  type: string
+                portions:
+                  type: integer
+                  minimum: 1
+                dueTime:
+                  type: string
+      responses:
+        "201":
+          description: Batch created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductionBatch"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/partners/me/batches/{batchId}/status:
+    patch:
+      operationId: updatePartnerBatchStatus
+      tags: [Partners]
+      summary: Update production batch status
+      parameters:
+        - in: path
+          name: batchId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: "#/components/schemas/BatchStatus"
+      responses:
+        "200":
+          description: Updated batch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductionBatch"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/partners/me/orders:
+    get:
+      operationId: listPartnerOrders
+      tags: [Partners]
+      summary: List incoming student orders for the partner
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/PartnerOrderStatus"
+      responses:
+        "200":
+          description: Partner orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/partners/me/orders/{orderId}/status:
+    patch:
+      operationId: updatePartnerOrderStatus
+      tags: [Partners]
+      summary: Advance partner order preparation status
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: "#/components/schemas/PartnerOrderStatus"
+      responses:
+        "200":
+          description: Updated partner order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOrder"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/partners/me/couriers:
+    get:
+      operationId: listPartnerCouriers
+      tags: [Partners]
+      summary: List couriers assigned to the partner restaurant
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/CourierStatus"
+      responses:
+        "200":
+          description: Assigned couriers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerCourier"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/partners/me/couriers/{courierId}/status:
+    patch:
+      operationId: updatePartnerCourierStatus
+      tags: [Partners]
+      summary: Update courier pickup or shift status
+      parameters:
+        - in: path
+          name: courierId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: "#/components/schemas/CourierStatus"
+      responses:
+        "200":
+          description: Updated courier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCourier"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/partners/me/calendar-events:
+    get:
+      operationId: listPartnerCalendarEvents
+      tags: [Partners]
+      summary: List monthly partner calendar events
+      parameters:
+        - in: query
+          name: month
+          schema:
+            type: string
+            example: "2026-12"
+      responses:
+        "200":
+          description: Calendar events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerCalendarEvent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createPartnerCalendarEvent
+      tags: [Partners]
+      summary: Create a partner calendar event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, time, title, location, kind]
+              properties:
+                date:
+                  type: string
+                  format: date
+                time:
+                  type: string
+                title:
+                  type: string
+                location:
+                  type: string
+                kind:
+                  $ref: "#/components/schemas/CalendarEventKind"
+                portions:
+                  type: integer
+                courierName:
+                  type: string
+      responses:
+        "201":
+          description: Calendar event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCalendarEvent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/driver/deliveries:
+    get:
+      operationId: listDriverDeliveries
+      tags: [Driver]
+      summary: List deliveries assigned to the signed-in courier
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/DeliveryStatus"
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Assigned deliveries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverDelivery"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/driver/deliveries/{deliveryId}/status:
+    patch:
+      operationId: updateDriverDeliveryStatus
+      tags: [Driver]
+      summary: Advance assigned delivery status
+      parameters:
+        - in: path
+          name: deliveryId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: "#/components/schemas/DeliveryStatus"
+      responses:
+        "200":
+          description: Updated delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverDelivery"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/driver/map:
+    get:
+      operationId: getDriverMapData
+      tags: [Driver]
+      summary: Load campus landmarks, traffic segments, and active courier count
+      parameters:
+        - in: query
+          name: traffic
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Map overlay data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activeCouriersCount, landmarks, trafficSegments]
+                properties:
+                  activeCouriersCount:
+                    type: integer
+                  landmarks:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, x, y, kind]
+                      properties:
+                        name:
+                          type: string
+                        x:
+                          type: number
+                        y:
+                          type: number
+                        kind:
+                          type: string
+                          enum: [campus, kitchen]
+                  trafficSegments:
+                    type: array
+                    items:
+                      type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/driver/wallet:
+    get:
+      operationId: getDriverWallet
+      tags: [Driver]
+      summary: Fetch courier daily earnings, bonus, and payout schedule
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Wallet summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverWalletSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/driver/alerts:
+    get:
+      operationId: listDriverAlerts
+      tags: [Driver]
+      summary: List dispatch alerts and traffic notices
+      responses:
+        "200":
+          description: Dispatch alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverAlert"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/me/avatar:
+    post:
+      operationId: uploadAdminAvatar
+      tags: [Admin]
+      summary: Upload administrator profile picture
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Avatar updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [avatarUrl]
+                properties:
+                  avatarUrl:
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+    delete:
+      operationId: deleteAdminAvatar
+      tags: [Admin]
+      summary: Delete administrator profile picture
+      responses:
+        "204":
+          description: Avatar deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/me/preferences:
+    get:
+      operationId: getAdminPreferences
+      tags: [Admin]
+      summary: Load admin theme, overlay opacity, glass blur, and wallpaper URLs
+      responses:
+        "200":
+          description: Admin UI preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminThemeConfig"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    patch:
+      operationId: updateAdminPreferences
+      tags: [Admin]
+      summary: Update admin theme and glass preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activeThemeId:
+                  $ref: "#/components/schemas/AdminThemeId"
+                overlayOpacity:
+                  type: number
+                  minimum: 0.25
+                  maximum: 0.95
+                glassBlur:
+                  type: integer
+                  minimum: 4
+                  maximum: 32
+      responses:
+        "200":
+          description: Updated preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminThemeConfig"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/me/theme-backgrounds/{themeId}:
+    post:
+      operationId: uploadAdminThemeBackground
+      tags: [Admin]
+      summary: Upload custom background image for one of the 10 themes
+      parameters:
+        - in: path
+          name: themeId
+          required: true
+          schema:
+            $ref: "#/components/schemas/AdminThemeId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Wallpaper saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [themeId, imageUrl]
+                properties:
+                  themeId:
+                    $ref: "#/components/schemas/AdminThemeId"
+                  imageUrl:
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+    delete:
+      operationId: deleteAdminThemeBackground
+      tags: [Admin]
+      summary: Delete custom background image for a specific theme
+      parameters:
+        - in: path
+          name: themeId
+          required: true
+          schema:
+            $ref: "#/components/schemas/AdminThemeId"
+      responses:
+        "204":
+          description: Wallpaper deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/search:
+    get:
+      operationId: adminGlobalSearch
+      tags: [Admin]
+      summary: Global search across orders, couriers, partners, clients, tasks, messages, and updates
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 8
+      responses:
+        "200":
+          description: Search hits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminSearchHit"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/settings/auto-dispatch:
+    patch:
+      operationId: updateAutoDispatch
+      tags: [Admin]
+      summary: Toggle automated courier dispatch routing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated setting
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [Admin]
+      summary: Fetch Command Center KPIs and hourly order histogram
+      parameters:
+        - in: query
+          name: range
+          schema:
+            $ref: "#/components/schemas/TimeRange"
+            default: Quarter
+      responses:
+        "200":
+          description: Dashboard snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [range, revenue, target, totalSales, activeClients, activePartners, pendingPartnersCount, avgOrderValue, growthPct, slaScorePct, avgRating, avgEtaMin, onTimeRatePct, autoDispatchEnabled, ordersByHour]
+                properties:
+                  range:
+                    $ref: "#/components/schemas/TimeRange"
+                  revenue:
+                    type: number
+                  target:
+                    type: number
+                  totalSales:
+                    type: integer
+                  activeClients:
+                    type: integer
+                  activePartners:
+                    type: integer
+                  pendingPartnersCount:
+                    type: integer
+                  avgOrderValue:
+                    type: number
+                  growthPct:
+                    type: string
+                  slaScorePct:
+                    type: number
+                  avgRating:
+                    type: number
+                  avgEtaMin:
+                    type: number
+                  onTimeRatePct:
+                    type: number
+                  autoDispatchEnabled:
+                    type: boolean
+                  ordersByHour:
+                    type: array
+                    items:
+                      type: object
+                      required: [hour, orders]
+                      properties:
+                        hour:
+                          type: string
+                        orders:
+                          type: integer
+                        peak:
+                          type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/analytics:
+    get:
+      operationId: getAdminAnalytics
+      tags: [Admin]
+      summary: Fetch Analytics charts, hub SLA, and 7x16 order heatmap
+      parameters:
+        - in: query
+          name: range
+          schema:
+            $ref: "#/components/schemas/TimeRange"
+            default: Quarter
+      responses:
+        "200":
+          description: Analytics dataset
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [range, totalOrders, grossRevenue, growthPct, avgDeliveryMin, onTimeRatePct, activeClients, series, durationBuckets, hubSla, heatmapHours, heatmapMatrix]
+                properties:
+                  range:
+                    $ref: "#/components/schemas/TimeRange"
+                  totalOrders:
+                    type: integer
+                  grossRevenue:
+                    type: number
+                  growthPct:
+                    type: string
+                  avgDeliveryMin:
+                    type: number
+                  onTimeRatePct:
+                    type: number
+                  activeClients:
+                    type: integer
+                  series:
+                    type: object
+                    required: [labels, primary, previous, yMax, yTicks]
+                    properties:
+                      labels:
+                        type: array
+                        items:
+                          type: string
+                      primary:
+                        type: array
+                        items:
+                          type: number
+                      previous:
+                        type: array
+                        items:
+                          type: number
+                      yMax:
+                        type: number
+                      yTicks:
+                        type: array
+                        items:
+                          type: number
+                  durationBuckets:
+                    type: array
+                    items:
+                      type: object
+                      required: [range, pct, orders]
+                      properties:
+                        range:
+                          type: string
+                        pct:
+                          type: number
+                        orders:
+                          type: integer
+                  hubSla:
+                    type: array
+                    items:
+                      type: object
+                      required: [hub, onTimePct, avgMin]
+                      properties:
+                        hub:
+                          type: string
+                        onTimePct:
+                          type: number
+                        avgMin:
+                          type: number
+                  heatmapHours:
+                    type: array
+                    items:
+                      type: string
+                  heatmapMatrix:
+                    type: array
+                    items:
+                      type: object
+                      required: [day, values]
+                      properties:
+                        day:
+                          type: string
+                        values:
+                          type: array
+                          items:
+                            type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/sales:
+    get:
+      operationId: listAdminSales
+      tags: [Admin]
+      summary: List sales ledger transactions
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Sales ledger page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaleRecordPageResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/sales/export:
+    get:
+      operationId: exportAdminSalesCsv
+      tags: [Admin]
+      summary: Export sales ledger as CSV
+      parameters:
+        - in: query
+          name: range
+          schema:
+            $ref: "#/components/schemas/TimeRange"
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: CSV file stream
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/clients:
+    get:
+      operationId: listAdminClients
+      tags: [Admin]
+      summary: List active clientele and lifetime spend tiers
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Clients page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientRecordPageResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/fleet/drivers:
+    get:
+      operationId: listAdminFleetDrivers
+      tags: [Admin]
+      summary: List live fleet couriers and map telemetry
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/AdminDriverStatus"
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Fleet couriers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/orders:
+    get:
+      operationId: listAdminOrders
+      tags: [Admin]
+      summary: List orders for Kanban board, all-orders table, and returns
+      parameters:
+        - in: query
+          name: stage
+          schema:
+            $ref: "#/components/schemas/OrderStage"
+        - in: query
+          name: channel
+          schema:
+            $ref: "#/components/schemas/OrderChannel"
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Admin orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminOrderRecord"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAdminOrder
+      tags: [Admin]
+      summary: Create a manual campus order in to_pack stage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerName, partnerName, items, channel, total]
+              properties:
+                customerName:
+                  type: string
+                partnerName:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: string
+                channel:
+                  $ref: "#/components/schemas/OrderChannel"
+                total:
+                  type: number
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrderRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/orders/{orderId}/stage:
+    patch:
+      operationId: updateAdminOrderStage
+      tags: [Admin]
+      summary: Move order across Kanban stages or refund/return
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stage]
+              properties:
+                stage:
+                  $ref: "#/components/schemas/OrderStage"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrderRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/admin/orders/export:
+    get:
+      operationId: exportAdminOrdersCsv
+      tags: [Admin]
+      summary: Export orders workspace as CSV
+      parameters:
+        - in: query
+          name: stage
+          schema:
+            $ref: "#/components/schemas/OrderStage"
+        - in: query
+          name: channel
+          schema:
+            $ref: "#/components/schemas/OrderChannel"
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: CSV file stream
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/partners:
+    get:
+      operationId: listAdminPartners
+      tags: [Admin]
+      summary: List restaurant partners and contract statuses
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/PartnerStatus"
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Partner records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerRecord"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAdminPartner
+      tags: [Admin]
+      summary: Create a restaurant partner record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, nip, address, category, contactPerson, contactEmail]
+              properties:
+                name:
+                  type: string
+                nip:
+                  type: string
+                address:
+                  type: string
+                category:
+                  type: string
+                contactPerson:
+                  type: string
+                contactEmail:
+                  type: string
+                  format: email
+                contractNumber:
+                  type: string
+      responses:
+        "201":
+          description: Partner created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/admin/partners/{partnerId}/status:
+    patch:
+      operationId: updateAdminPartnerStatus
+      tags: [Admin]
+      summary: Approve, pause, or review a restaurant partner contract
+      parameters:
+        - in: path
+          name: partnerId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: "#/components/schemas/PartnerStatus"
+      responses:
+        "200":
+          description: Updated partner record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/admin/tasks:
+    get:
+      operationId: listAdminTasks
+      tags: [Admin]
+      summary: List operational admin tasks
+      parameters:
+        - in: query
+          name: category
+          schema:
+            $ref: "#/components/schemas/TaskCategory"
+      responses:
+        "200":
+          description: Admin tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminTask"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAdminTask
+      tags: [Admin]
+      summary: Create a new operational admin task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, subtitle, category, priority, bucket]
+              properties:
+                title:
+                  type: string
+                subtitle:
+                  type: string
+                category:
+                  $ref: "#/components/schemas/TaskCategory"
+                priority:
+                  $ref: "#/components/schemas/TaskPriority"
+                bucket:
+                  $ref: "#/components/schemas/TaskBucket"
+                dueLabel:
+                  type: string
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTask"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/tasks/{taskId}:
+    patch:
+      operationId: updateAdminTask
+      tags: [Admin]
+      summary: Toggle task completion or move bucket
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                completed:
+                  type: boolean
+                bucket:
+                  $ref: "#/components/schemas/TaskBucket"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTask"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/admin/messages/threads:
+    get:
+      operationId: listAdminMessageThreads
+      tags: [Admin]
+      summary: List admin inbox threads and messages
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Message threads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MessageThread"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/messages/threads/{threadId}/messages:
+    post:
+      operationId: sendAdminMessage
+      tags: [Admin]
+      summary: Send a reply message inside a thread
+      parameters:
+        - in: path
+          name: threadId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/admin/messages/threads/{threadId}/read:
+    post:
+      operationId: markAdminThreadRead
+      tags: [Admin]
+      summary: Mark a single message thread as read
+      parameters:
+        - in: path
+          name: threadId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Marked as read
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/admin/messages/read-all:
+    post:
+      operationId: markAllAdminThreadsRead
+      tags: [Admin]
+      summary: Mark all inbox threads as read
+      responses:
+        "204":
+          description: All threads marked read
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/updates:
+    get:
+      operationId: listAdminUpdates
+      tags: [Admin]
+      summary: List system updates, alerts, reports, and collection counts
+      parameters:
+        - in: query
+          name: kind
+          schema:
+            $ref: "#/components/schemas/UpdateKind"
+        - in: query
+          name: saved
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Updates and collections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, collections]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminUpdateItem"
+                  collections:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, count]
+                      properties:
+                        name:
+                          type: string
+                        count:
+                          type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/admin/updates/{updateId}/saved:
+    patch:
+      operationId: setAdminUpdateSaved
+      tags: [Admin]
+      summary: Save or unsave an update card
+      parameters:
+        - in: path
+          name: updateId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [saved]
+              properties:
+                saved:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUpdateItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
