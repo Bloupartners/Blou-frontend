@@ -1,29 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { DriverProvider } from './context/DriverContext';
 import { type DeliveryStatus, useDriverContext } from './context/driverContextCore';
+import { DriverDeliveryMap } from './components/DriverDeliveryMap';
 import './styles/driverSpatial.css';
 
 type RailSection = 'activity' | 'traffic' | 'statistics' | 'wallet' | 'alerts';
 
 const FILTERS: ('Wszystkie' | DeliveryStatus)[] = ['Wszystkie', 'Do odbioru', 'W drodze', 'Dostarczono'];
-
-const MAP_LANDMARKS: { name: string; x: number; y: number; kind: 'campus' | 'kitchen' }[] = [
-  { name: 'Zielony Talerz', x: 245, y: 112, kind: 'kitchen' },
-  { name: 'Bistro Sąsiedzkie', x: 148, y: 205, kind: 'kitchen' },
-  { name: 'Sushi Kampus', x: 186, y: 266, kind: 'kitchen' },
-  { name: 'Mała Italia', x: 132, y: 318, kind: 'kitchen' },
-  { name: 'DS-1 Riviera', x: 392, y: 142, kind: 'campus' },
-  { name: 'Biblioteka Główna', x: 510, y: 158, kind: 'campus' },
-  { name: 'Wydział MiNI', x: 466, y: 242, kind: 'campus' },
-  { name: 'Wydział Zarządzania', x: 472, y: 310, kind: 'campus' },
-  { name: 'Akademik DS-3', x: 348, y: 365, kind: 'campus' },
-];
-
-const TRAFFIC_SEGMENTS = [
-  'M 130 205 L 365 205',
-  'M 255 95 L 255 340',
-  'M 350 175 L 520 175',
-];
 
 function DriverPortalShell() {
   const { session, loginDriver, logoutDriver, deliveries, advanceStatus } = useDriverContext();
@@ -82,12 +65,6 @@ function DriverPortalShell() {
     () => deliveries.find((d) => d.id === selectedId) ?? visibleDeliveries[0] ?? deliveries[0],
     [deliveries, selectedId, visibleDeliveries]
   );
-
-  const routeSvgPath = useMemo(() => {
-    if (!selected) return '';
-    const pts = [selected.mapStart, ...selected.mapWaypoints, selected.mapEnd];
-    return pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-  }, [selected]);
 
   const isTrafficActive = trafficOverlay || section === 'traffic';
   const showSpatialMap = section === 'activity' || section === 'traffic';
@@ -633,133 +610,8 @@ function DriverPortalShell() {
                   </button>
                 </div>
 
-                {/* Interactive Dark Vector Campus Map */}
-                <svg
-                  viewBox="0 0 640 430"
-                  className="drv-map-svg"
-                  preserveAspectRatio="xMidYMid slice"
-                  role="img"
-                  aria-label="Mapa aktywnej trasy dostawy"
-                >
-                  <defs>
-                    <radialGradient id="routeGlowHalo" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.34" />
-                      <stop offset="100%" stopColor="#D4AF37" stopOpacity="0" />
-                    </radialGradient>
-                    <linearGradient id="goldBeigeRoute" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#D4AF37" />
-                      <stop offset="100%" stopColor="#E8DBC6" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Subtle Urban Grid & Blocks */}
-                  <g stroke="rgba(232, 219, 198, 0.06)" strokeWidth="1">
-                    <line x1="0" y1="75" x2="640" y2="75" />
-                    <line x1="0" y1="142" x2="640" y2="142" />
-                    <line x1="0" y1="205" x2="640" y2="205" />
-                    <line x1="0" y1="278" x2="640" y2="278" />
-                    <line x1="0" y1="344" x2="640" y2="344" />
-                    <line x1="105" y1="0" x2="105" y2="430" />
-                    <line x1="196" y1="0" x2="196" y2="430" />
-                    <line x1="292" y1="0" x2="292" y2="430" />
-                    <line x1="392" y1="0" x2="392" y2="430" />
-                    <line x1="490" y1="0" x2="490" y2="430" />
-                  </g>
-
-                  {/* Major Avenues */}
-                  <g stroke="rgba(165, 170, 182, 0.14)" strokeWidth="3.2" fill="none">
-                    <path d="M 30 112 L 590 112" />
-                    <path d="M 40 266 L 605 220" />
-                    <path d="M 148 30 L 148 400" />
-                    <path d="M 350 30 L 430 400" />
-                  </g>
-
-                  {/* Vistula River Silhouette */}
-                  <path
-                    d="M 555 0 C 538 115, 588 215, 560 320 C 544 378, 566 410, 578 430"
-                    fill="none"
-                    stroke="rgba(212, 175, 55, 0.09)"
-                    strokeWidth="28"
-                  />
-
-                  {/* Peak Traffic Corridors (when Traffic active) */}
-                  {isTrafficActive &&
-                    TRAFFIC_SEGMENTS.map((seg) => (
-                      <path
-                        key={seg}
-                        d={seg}
-                        fill="none"
-                        stroke="#F59E0B"
-                        strokeOpacity="0.55"
-                        strokeWidth="4.5"
-                        strokeDasharray="8 6"
-                      />
-                    ))}
-
-                  {/* Campus & Kitchen Landmarks */}
-                  {MAP_LANDMARKS.map((lm) => (
-                    <g key={lm.name}>
-                      <circle
-                        cx={lm.x}
-                        cy={lm.y}
-                        r={lm.kind === 'campus' ? 4 : 3.2}
-                        fill={lm.kind === 'campus' ? '#E8DBC6' : '#8A8D96'}
-                        opacity="0.72"
-                      />
-                      <text
-                        x={lm.x + 8}
-                        y={lm.y + 3}
-                        className="drv-map-label"
-                      >
-                        {lm.name}
-                      </text>
-                    </g>
-                  ))}
-
-                  {/* Active Selected Animated Route */}
-                  {selected && (
-                    <g key={selected.id}>
-                      <path
-                        d={routeSvgPath}
-                        fill="none"
-                        stroke="rgba(212, 175, 55, 0.25)"
-                        strokeWidth="10"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d={routeSvgPath}
-                        fill="none"
-                        stroke="url(#goldBeigeRoute)"
-                        strokeWidth="3.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="drv-route-stroke"
-                      />
-
-                      {/* Pulsing Origin / Courier Beacon */}
-                      <circle cx={selected.mapStart.x} cy={selected.mapStart.y} r="22" fill="url(#routeGlowHalo)" />
-                      <circle
-                        cx={selected.mapStart.x}
-                        cy={selected.mapStart.y}
-                        r="7"
-                        fill="#D4AF37"
-                        stroke="#0B0B0D"
-                        strokeWidth="2.5"
-                      />
-
-                      {/* Warm Beige Destination Marker */}
-                      <circle
-                        cx={selected.mapEnd.x}
-                        cy={selected.mapEnd.y}
-                        r="7.5"
-                        fill="#18191D"
-                        stroke="#E8DBC6"
-                        strokeWidth="3"
-                      />
-                    </g>
-                  )}
-                </svg>
+                {/* Interactive Dark Spatial Street Map (Leaflet + CARTO Dark Matter) */}
+                <DriverDeliveryMap selected={selected} isTrafficActive={isTrafficActive} />
 
                 {callNotice && (
                   <div className="drv-call-toast" role="status">

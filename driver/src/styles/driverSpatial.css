@@ -1040,7 +1040,7 @@ input:focus-visible {
   top: 14px;
   left: 14px;
   right: 14px;
-  z-index: 4;
+  z-index: 800;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1085,31 +1085,182 @@ input:focus-visible {
   color: #0b0b0d;
 }
 
-.drv-map-svg {
-  width: 100%;
-  height: 100%;
+.drv-leaflet-stage {
+  position: relative;
   flex: 1;
-  display: block;
+  width: 100%;
+  min-height: 480px;
+  background-color: #0e0f13;
 }
 
-.drv-map-label {
-  fill: rgba(232, 219, 198, 0.62);
+.drv-leaflet-canvas {
+  position: absolute;
+  inset: 0;
+  background-color: #0e0f13;
+}
+
+.drv-leaflet-canvas .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.32) sepia(0.14);
+}
+
+.drv-leaflet-canvas .leaflet-control-attribution {
+  background: rgba(14, 15, 19, 0.72);
+  color: rgba(232, 219, 198, 0.56);
   font-size: 9.5px;
+  padding: 2px 7px;
+  border-top-left-radius: 8px;
+  margin-right: 0;
+  margin-bottom: 94px;
+  backdrop-filter: blur(8px);
+}
+
+.drv-leaflet-canvas .leaflet-control-attribution a {
+  color: rgba(212, 175, 55, 0.8);
+  text-decoration: none;
+}
+
+.drv-leaflet-canvas .leaflet-control-attribution a:hover {
+  text-decoration: underline;
+}
+
+.drv-map-controls {
+  position: absolute;
+  top: 62px;
+  right: 14px;
+  z-index: 800;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drv-map-ctrl-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--drv-border-strong);
+  background-color: rgba(18, 19, 23, 0.86);
+  backdrop-filter: blur(12px);
+  color: var(--drv-beige);
+  font-size: 16px;
   font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition-property: background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
 }
 
-.drv-route-stroke {
-  stroke-dasharray: 620;
-  stroke-dashoffset: 0;
-  animation: drvRouteDraw 650ms ease-out;
+.drv-map-ctrl-btn:hover {
+  border-color: var(--drv-gold);
+  color: var(--drv-gold-bright);
+  background-color: rgba(28, 29, 35, 0.94);
 }
 
-@keyframes drvRouteDraw {
+.drv-leaflet-marker-wrap {
+  position: relative;
+  background: transparent;
+  border: none;
+}
+
+.drv-leaflet-origin-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.36);
+  animation: drvOriginPulse 2.2s ease-out infinite;
+}
+
+.drv-leaflet-origin-core {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: #d4af37;
+  border: 2.5px solid #0b0b0d;
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.8);
+}
+
+.drv-leaflet-dest-ring {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #16171b;
+  border: 3px solid #e8dbc6;
+  box-shadow: 0 0 12px rgba(232, 219, 198, 0.42);
+}
+
+@keyframes drvOriginPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.drv-leaflet-route-flow {
+  animation: drvDashFlow 1.8s linear infinite;
+}
+
+.drv-leaflet-traffic-flow {
+  animation: drvDashFlow 2.6s linear infinite;
+}
+
+@keyframes drvDashFlow {
   from {
-    stroke-dashoffset: 620;
+    stroke-dashoffset: 40;
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+.drv-leaflet-tooltip {
+  background-color: rgba(16, 17, 21, 0.9) !important;
+  border: 1px solid rgba(232, 219, 198, 0.24) !important;
+  border-radius: 999px !important;
+  color: var(--drv-beige) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42) !important;
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+.drv-leaflet-tooltip::before {
+  border-top-color: rgba(16, 17, 21, 0.9) !important;
+}
+
+.drv-leaflet-tooltip--origin {
+  border-color: rgba(212, 175, 55, 0.52) !important;
+  color: var(--drv-gold-bright) !important;
+}
+
+.drv-leaflet-tooltip--dest {
+  border-color: rgba(232, 219, 198, 0.42) !important;
+}
+
+.drv-leaflet-tooltip--subtle {
+  font-size: 10.5px !important;
+  padding: 3px 8px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drv-leaflet-origin-pulse,
+  .drv-leaflet-route-flow,
+  .drv-leaflet-traffic-flow {
+    animation: none;
   }
 }
 
@@ -1118,7 +1269,7 @@ input:focus-visible {
   top: 62px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 6;
+  z-index: 850;
   padding: 8px 14px;
   border-radius: 999px;
   background-color: rgba(18, 19, 23, 0.94);
@@ -1133,7 +1284,7 @@ input:focus-visible {
   left: 14px;
   right: 14px;
   bottom: 14px;
-  z-index: 5;
+  z-index: 800;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;

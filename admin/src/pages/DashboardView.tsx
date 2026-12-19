@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useAdminAuth } from '../context/adminAuthCore';
 import { useAdminData } from '../context/adminDataCore';
 import { useAdminTheme } from '../context/adminThemeCore';
+import { AdminCampusMap } from '../components/AdminCampusMap';
 import {
   ORDERS_BY_HOUR,
   RANGE_SNAPSHOTS,
@@ -183,132 +184,15 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
           </div>
 
           <div className="adm-iso-map-stage">
-            <svg
-              viewBox="0 0 640 280"
-              className="adm-iso-svg"
-              role="img"
-              aria-label="3D isometric campus map with live drivers"
-            >
-              <defs>
-                <pattern id="isoDashGrid" width="32" height="32" patternUnits="userSpaceOnUse">
-                  <path
-                    d="M 32 0 L 0 0 0 32"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.035)"
-                    strokeWidth="1"
-                  />
-                </pattern>
-              </defs>
-              <rect width="640" height="280" fill="url(#isoDashGrid)" />
-
-              {/* Isometric Campus Street Axes */}
-              <path
-                d="M 40 210 L 310 75 L 595 190 L 320 265 Z"
-                fill="rgba(255,255,255,0.025)"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="1.2"
-              />
-              <path
-                d="M 95 160 L 520 110 M 195 235 L 445 80"
-                fill="none"
-                stroke="rgba(255,255,255,0.06)"
-                strokeWidth="6"
-                strokeLinecap="round"
-              />
-
-              {/* Isometric 3D extruded campus buildings */}
-              {[
-                { x: 155, y: 122, w: 48, h: 36, tag: 'DS-1' },
-                { x: 265, y: 145, w: 62, h: 46, tag: 'Library' },
-                { x: 375, y: 105, w: 54, h: 38, tag: 'Bistro Hub' },
-                { x: 465, y: 165, w: 52, h: 40, tag: 'Electronics' },
-                { x: 215, y: 195, w: 46, h: 30, tag: 'DS-3' },
-              ].map((b) => (
-                <g key={b.tag}>
-                  <polygon
-                    points={`${b.x},${b.y} ${b.x + b.w * 0.6},${b.y - 14} ${b.x + b.w},${b.y + 4} ${b.x + b.w * 0.4},${b.y + 18}`}
-                    fill="rgba(255,255,255,0.09)"
-                    stroke="rgba(255,255,255,0.16)"
-                    strokeWidth="1"
-                  />
-                  <polygon
-                    points={`${b.x},${b.y} ${b.x + b.w * 0.4},${b.y + 18} ${b.x + b.w * 0.4},${b.y + 18 + b.h * 0.5} ${b.x},${b.y + b.h * 0.5}`}
-                    fill="rgba(255,255,255,0.045)"
-                  />
-                  <polygon
-                    points={`${b.x + b.w * 0.4},${b.y + 18} ${b.x + b.w},${b.y + 4} ${b.x + b.w},${b.y + 4 + b.h * 0.5} ${b.x + b.w * 0.4},${b.y + 18 + b.h * 0.5}`}
-                    fill="rgba(255,255,255,0.065)"
-                  />
-                  {mapShowZones && (
-                    <text x={b.x + 8} y={b.y - 18} className="adm-iso-label">
-                      {b.tag}
-                    </text>
-                  )}
-                </g>
-              ))}
-
-              {/* Active route arcs */}
-              {mapShowRoutes && (
-                <g>
-                  <path
-                    d="M 180 125 Q 250 100 300 148 T 490 170"
-                    fill="none"
-                    stroke="var(--adm-accent)"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M 398 112 Q 335 160 238 198"
-                    fill="none"
-                    stroke="rgba(var(--adm-accent-rgb), 0.45)"
-                    strokeWidth="2"
-                    strokeDasharray="5 5"
-                  />
-                </g>
-              )}
-
-              {/* Clickable live courier nodes */}
-              {[
-                { id: 'd-1', x: 255, y: 118, initials: 'MK' },
-                { id: 'd-2', x: 358, y: 152, initials: 'TZ' },
-                { id: 'd-3', x: 242, y: 194, initials: 'PM' },
-                { id: 'd-4', x: 478, y: 168, initials: 'KW' },
-              ].map((pin) => {
-                const isSel = selectedDriver?.id === pin.id;
-                return (
-                  <g
-                    key={pin.id}
-                    transform={`translate(${pin.x}, ${pin.y})`}
-                    onClick={() => setSelectedDriverId(pin.id)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    {isSel && (
-                      <circle
-                        r="18"
-                        fill="rgba(var(--adm-accent-rgb), 0.25)"
-                        stroke="var(--adm-accent)"
-                        strokeWidth="1.5"
-                      />
-                    )}
-                    <circle
-                      r={isSel ? 11 : 9}
-                      fill={isSel ? 'var(--adm-accent)' : '#141920'}
-                      stroke="var(--adm-accent)"
-                      strokeWidth="2"
-                    />
-                    <text
-                      y="3"
-                      textAnchor="middle"
-                      fontSize="8"
-                      fontWeight="800"
-                      fill={isSel ? 'var(--adm-accent-ink)' : '#FFFFFF'}
-                    >
-                      {pin.initials}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+            <AdminCampusMap
+              drivers={drivers}
+              selectedDriverId={selectedDriver?.id ?? null}
+              onSelectDriver={setSelectedDriverId}
+              showRoutes={mapShowRoutes}
+              showZones={mapShowZones}
+              showHubs={false}
+              compact
+            />
 
             {selectedDriver && (
               <div className="adm-iso-chip-overlay">
