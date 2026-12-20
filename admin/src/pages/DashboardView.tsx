@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useAdminAuth } from '../context/adminAuthCore';
 import { useAdminData } from '../context/adminDataCore';
-import { useAdminTheme } from '../context/adminThemeCore';
 import { AdminCampusMap } from '../components/AdminCampusMap';
 import {
   ORDERS_BY_HOUR,
@@ -29,7 +28,6 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
   const { session } = useAdminAuth();
   const { timeRange, setTimeRange, partners, drivers, adminOrders, moveOrderStage } =
     useAdminData();
-  const { activeTheme } = useAdminTheme();
 
   const [dispatchFilter, setDispatchFilter] = useState<'all' | 'to_pack' | 'shipped'>('all');
   const [mapShowRoutes, setMapShowRoutes] = useState(true);
@@ -99,13 +97,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
       {/* Top 3-Column Bento Grid: Hero Theme Revenue Card | Isometric 3D Map | Dispatch Feed */}
       <div className="adm-bento-top">
         {/* 1. Luminous Theme-Colored Hero Revenue Card */}
-        <article
-          className="adm-hero-accent-card"
-          style={{
-            background: activeTheme.heroGradient,
-            color: activeTheme.heroInk,
-          }}
-        >
+        <article className="adm-hero-accent-card">
           <div className="adm-hero-accent-card__top">
             <span className="adm-hero-eyebrow">TODAY&apos;S REVENUE</span>
             <span className="adm-hero-delta-pill">{snapshot.growthPct}</span>

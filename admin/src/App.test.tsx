@@ -10,9 +10,16 @@ import {
 } from './utils/authStorage';
 import { ADMIN_THEMES, THEME_CONFIG_STORAGE_KEY } from './utils/themeStorage';
 
-describe('Blou Admin auth gate, 15-minute session timeout, and 10-theme picker', () => {
+describe('Blou Admin auth gate, 15-minute session timeout, and 4-option theme picker', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      };
+    }
   });
 
   it('requires registering first, then logging in to view admin dashboard data', async () => {
@@ -62,7 +69,7 @@ describe('Blou Admin auth gate, 15-minute session timeout, and 10-theme picker',
     expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
 
-  it('opens the 10-theme picker, switches themes, and exposes per-theme background upload', async () => {
+  it('opens the 4-option theme picker, defaults to Option 1, switches themes, and persists to localStorage', async () => {
     const now = Date.now();
     window.localStorage.setItem(
       SESSION_STORAGE_KEY,
@@ -78,28 +85,30 @@ describe('Blou Admin auth gate, 15-minute session timeout, and 10-theme picker',
 
     render(<App />);
 
+    expect(document.documentElement.getAttribute('data-theme')).toBe('option-1');
+
     const themeBtn = await screen.findByRole('button', { name: 'Theme Picker' });
     fireEvent.click(themeBtn);
 
-    expect(
-      screen.getByRole('heading', { name: /Theme Picker & Wallpapers/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Theme Picker/i })).toBeInTheDocument();
+    expect(ADMIN_THEMES).toHaveLength(4);
 
     for (const theme of ADMIN_THEMES) {
       expect(
-        screen.getByRole('button', { name: `Select ${theme.name} theme` })
-      ).toBeInTheDocument();
-      expect(
-        screen.getByLabelText(`Upload background image for ${theme.name}`)
+        screen.getByRole('button', { name: `Select ${theme.label} theme` })
       ).toBeInTheDocument();
     }
 
-    fireEvent.click(screen.getByRole('button', { name: 'Select Gold theme' }));
-    expect(document.documentElement.getAttribute('data-admin-theme')).toBe('gold');
-    expect(window.localStorage.getItem(THEME_CONFIG_STORAGE_KEY)).toContain('"gold"');
+    fireEvent.click(screen.getByRole('button', { name: 'Select Option 2 theme' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('option-2');
+    expect(window.localStorage.getItem(THEME_CONFIG_STORAGE_KEY)).toContain('"option-2"');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Select White theme' }));
-    expect(document.documentElement.getAttribute('data-admin-theme')).toBe('white');
-    expect(window.localStorage.getItem(THEME_CONFIG_STORAGE_KEY)).toContain('"white"');
+    fireEvent.click(screen.getByRole('button', { name: 'Select Option 3 theme' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('option-3');
+    expect(window.localStorage.getItem(THEME_CONFIG_STORAGE_KEY)).toContain('"option-3"');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select Option 4 theme' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('option-4');
+    expect(window.localStorage.getItem(THEME_CONFIG_STORAGE_KEY)).toContain('"option-4"');
   });
 });

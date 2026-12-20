@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Blou Admin · 4-Option Theme System (CSS Custom Properties)
+   Applied via html[data-theme="option-1" | "option-2" | "option-3" | "option-4"]
+   ========================================================================== */
+
+:root,
+:root[data-theme='option-1'] {
+  color-scheme: dark;
+
+  --theme-bg-image: url('../assets/wallpapers/theme-1-black-waves.jpg');
+  --theme-bg: #08090b;
+  --theme-scrim: rgba(8, 9, 11, 0.54);
+  --theme-surface: rgba(14, 15, 19, 0.84);
+  --theme-surface-solid: #111318;
+  --theme-surface-elevated: rgba(24, 26, 33, 0.88);
+  --theme-text: #f5f6f8;
+  --theme-text-muted: #b4bac6;
+  --theme-text-dim: #8e96a6;
+
+  --theme-accent: #fe88a7;
+  --theme-accent-hover: #ff9db7;
+  --theme-accent-secondary: #ffaac0;
+  --theme-accent-contrast: #1a070e;
+  --theme-accent-rgb: 254, 136, 167;
+  --theme-accent-tint: rgba(254, 136, 167, 0.16);
+  --theme-accent-border: rgba(254, 136, 167, 0.42);
+  --theme-secondary-tint: rgba(255, 170, 192, 0.14);
+  --theme-secondary-border: rgba(255, 170, 192, 0.32);
+
+  --theme-border: rgba(254, 136, 167, 0.16);
+  --theme-border-strong: rgba(254, 136, 167, 0.34);
+
+  --theme-hero-gradient: linear-gradient(135deg, #ffb3c7 0%, #fe88a7 54%, #e35f84 100%);
+  --theme-hero-ink: #1a070e;
+  --theme-hero-divider: rgba(26, 7, 14, 0.18);
+  --theme-hero-pill-bg: rgba(26, 7, 14, 0.14);
+
+  --theme-emerald: #34d399;
+  --theme-amber: #fbbf24;
+  --theme-danger: #fca5a5;
+  --theme-banner-danger-ink: #fca5a5;
+  --theme-banner-success-ink: #34d399;
+
+  --theme-map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.92) saturate(0.28);
+  --theme-map-ctrl-bg: rgba(14, 15, 19, 0.86);
+  --theme-map-tooltip-bg: rgba(14, 15, 19, 0.92);
+}
+
+:root[data-theme='option-2'] {
+  color-scheme: light;
+
+  --theme-bg-image: url('../assets/wallpapers/theme-2-lake-olive.jpg');
+  --theme-bg: #f6f8fc;
+  --theme-scrim: rgba(255, 255, 255, 0.28);
+  --theme-surface: rgba(255, 255, 255, 0.88);
+  --theme-surface-solid: #ffffff;
+  --theme-surface-elevated: rgba(253, 242, 246, 0.92);
+  --theme-text: #0f2140;
+  --theme-text-muted: #3b4f70;
+  --theme-text-dim: #506485;
+
+  --theme-accent: #1d63dc;
+  --theme-accent-hover: #154db3;
+  --theme-accent-secondary: #fce4ec;
+  --theme-accent-contrast: #ffffff;
+  --theme-accent-rgb: 29, 99, 220;
+  --theme-accent-tint: rgba(29, 99, 220, 0.11);
+  --theme-accent-border: rgba(29, 99, 220, 0.3);
+  --theme-secondary-tint: rgba(252, 228, 236, 0.88);
+  --theme-secondary-border: rgba(244, 182, 204, 0.65);
+
+  --theme-border: rgba(29, 99, 220, 0.16);
+  --theme-border-strong: rgba(29, 99, 220, 0.32);
+
+  --theme-hero-gradient: linear-gradient(135deg, #236be2 0%, #1d63dc 56%, #154db3 100%);
+  --theme-hero-ink: #ffffff;
+  --theme-hero-divider: rgba(255, 255, 255, 0.24);
+  --theme-hero-pill-bg: rgba(252, 228, 236, 0.24);
+
+  /* Blue & very light pink palette with WCAG AA contrast */
+  --theme-emerald: #154db3;
+  --theme-amber: #1d63dc;
+  --theme-danger: #b4235a;
+  --theme-banner-danger-ink: #9d174d;
+  --theme-banner-success-ink: #154db3;
+
+  --theme-map-tile-filter: brightness(0.99) contrast(1.02) saturate(0.88);
+  --theme-map-ctrl-bg: rgba(255, 255, 255, 0.9);
+  --theme-map-tooltip-bg: rgba(255, 255, 255, 0.96);
+}
+
+:root[data-theme='option-3'] {
+  color-scheme: dark;
+
+  --theme-bg-image: url('../assets/wallpapers/theme-3-aluminium.jpg');
+  --theme-bg: #090c16;
+  --theme-scrim: rgba(9, 12, 22, 0.5);
+  --theme-surface: rgba(14, 17, 28, 0.85);
+  --theme-surface-solid: #111522;
+  --theme-surface-elevated: rgba(22, 27, 42, 0.9);
+  --theme-text: #f6f1e7;
+  --theme-text-muted: #c9bfa9;
+  --theme-text-dim: #9d9482;
+
+  --theme-accent: #e5b94e;
+  --theme-accent-hover: #f0ca67;
+  --theme-accent-secondary: #e8d9be;
+  --theme-accent-contrast: #120e04;
+  --theme-accent-rgb: 229, 185, 78;
+  --theme-accent-tint: rgba(229, 185, 78, 0.16);
+  --theme-accent-border: rgba(229, 185, 78, 0.42);
+  --theme-secondary-tint: rgba(232, 217, 190, 0.14);
+  --theme-secondary-border: rgba(232, 217, 190, 0.34);
+
+  --theme-border: rgba(232, 217, 190, 0.16);
+  --theme-border-strong: rgba(229, 185, 78, 0.36);
+
+  --theme-hero-gradient: linear-gradient(135deg, #f0dec0 0%, #e5b94e 54%, #c79628 100%);
+  --theme-hero-ink: #120e04;
+  --theme-hero-divider: rgba(18, 14, 4, 0.18);
+  --theme-hero-pill-bg: rgba(18, 14, 4, 0.14);
+
+  --theme-emerald: #34d399;
+  --theme-amber: #f5c542;
+  --theme-danger: #fca5a5;
+  --theme-banner-danger-ink: #fca5a5;
+  --theme-banner-success-ink: #34d399;
+
+  --theme-map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.92) saturate(0.28);
+  --theme-map-ctrl-bg: rgba(14, 17, 28, 0.86);
+  --theme-map-tooltip-bg: rgba(14, 17, 28, 0.94);
+}
+
+:root[data-theme='option-4'] {
+  color-scheme: dark;
+
+  --theme-bg-image: url('../assets/wallpapers/theme-4-blue-ribbons.jpg');
+  --theme-bg: #06132e;
+  --theme-scrim: rgba(6, 19, 46, 0.46);
+  --theme-surface: rgba(11, 27, 62, 0.84);
+  --theme-surface-solid: #0b1b3e;
+  --theme-surface-elevated: rgba(18, 41, 90, 0.88);
+  --theme-text: #f0f6ff;
+  --theme-text-muted: #a8c4eb;
+  --theme-text-dim: #83a7db;
+
+  --theme-accent: #4da3ff;
+  --theme-accent-hover: #6fb5ff;
+  --theme-accent-secondary: #8cc4ff;
+  --theme-accent-contrast: #041229;
+  --theme-accent-rgb: 77, 163, 255;
+  --theme-accent-tint: rgba(77, 163, 255, 0.18);
+  --theme-accent-border: rgba(77, 163, 255, 0.44);
+  --theme-secondary-tint: rgba(140, 196, 255, 0.14);
+  --theme-secondary-border: rgba(140, 196, 255, 0.34);
+
+  --theme-border: rgba(140, 196, 255, 0.18);
+  --theme-border-strong: rgba(77, 163, 255, 0.4);
+
+  --theme-hero-gradient: linear-gradient(135deg, #8cc4ff 0%, #4da3ff 52%, #3588f2 100%);
+  --theme-hero-ink: #041229;
+  --theme-hero-divider: rgba(4, 18, 41, 0.18);
+  --theme-hero-pill-bg: rgba(4, 18, 41, 0.14);
+
+  --theme-emerald: #34d399;
+  --theme-amber: #fbbf24;
+  --theme-danger: #fca5a5;
+  --theme-banner-danger-ink: #fca5a5;
+  --theme-banner-success-ink: #34d399;
+
+  --theme-map-tile-filter: invert(1) hue-rotate(190deg) brightness(0.88) contrast(0.95) saturate(0.42);
+  --theme-map-ctrl-bg: rgba(11, 27, 62, 0.86);
+  --theme-map-tooltip-bg: rgba(11, 27, 62, 0.94);
+}
+
+/* Map legacy --adm-* design tokens to the active theme's semantic variables */
+:root,
+:root[data-theme] {
+  --adm-canvas: var(--theme-bg);
+  --adm-surface: var(--theme-surface);
+  --adm-glass: var(--theme-surface);
+  --adm-glass-solid: var(--theme-surface-solid);
+  --adm-card: var(--theme-surface);
+  --adm-card-elevated: var(--theme-surface-elevated);
+  --adm-border: var(--theme-border);
+  --adm-border-strong: var(--theme-border-strong);
+
+  --adm-ink: var(--theme-text);
+  --adm-muted: var(--theme-text-muted);
+  --adm-dim: var(--theme-text-dim);
+
+  --adm-accent: var(--theme-accent);
+  --adm-accent-2: var(--theme-accent-secondary);
+  --adm-accent-rgb: var(--theme-accent-rgb);
+  --adm-accent-ink: var(--theme-accent-contrast);
+  --adm-accent-tint: var(--theme-accent-tint);
+  --adm-accent-border: var(--theme-accent-border);
+
+  --adm-blue: var(--theme-accent);
+  --adm-blue-hover: var(--theme-accent-hover);
+  --adm-cyan: var(--theme-accent-secondary);
+  --adm-emerald: var(--theme-emerald);
+  --adm-amber: var(--theme-amber);
+  --adm-danger: var(--theme-danger);
+  --adm-blue-tint: var(--theme-accent-tint);
+  --adm-blue-border: var(--theme-accent-border);
+
+  --adm-radius: 18px;
+  --adm-pill: 9999px;
+  --adm-glass-blur: 18px;
+}

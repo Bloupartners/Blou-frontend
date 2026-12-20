@@ -365,7 +365,7 @@ export function AdminLayout({ activeSection, onSelectSection, children }: AdminL
             type="button"
             onClick={() => setThemeDrawerOpen(true)}
             aria-label="Open Theme Picker"
-            data-tooltip="Themes & Wallpapers"
+            data-tooltip="Themes"
             className="adm-rail-btn"
           >
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
@@ -500,7 +500,7 @@ export function AdminLayout({ activeSection, onSelectSection, children }: AdminL
                 style={{ backgroundColor: activeTheme.swatch }}
                 aria-hidden="true"
               />
-              <span>{activeTheme.name}</span>
+              <span>{activeTheme.label}</span>
               <span className="adm-theme-trigger-sub">Theme</span>
             </button>
 
