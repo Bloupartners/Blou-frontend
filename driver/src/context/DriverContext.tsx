@@ -5,7 +5,13 @@ import {
   type DriverContextValue,
   type DriverDelivery,
   type DriverSession,
+  type PendingDriverInvite,
 } from './driverContextCore';
+import {
+  fetchDriverSyncState,
+  processDriverAvatarFile,
+  saveDriverSyncState,
+} from '../utils/driverAccessSync';
 
 const SESSION_KEY = 'blou.driver.session';
 
@@ -147,10 +153,33 @@ const INITIAL_DELIVERIES: DriverDelivery[] = [
   },
 ];
 
-function readInitialSession(): DriverSession | null {
-  if (typeof window === 'undefined') return null;
+function readBootState(): { session: DriverSession | null; invite: PendingDriverInvite | null } {
+  if (typeof window === 'undefined') return { session: null, invite: null };
 
   const params = new URLSearchParams(window.location.search);
+  const inviteToken = params.get('invite')?.trim();
+
+  // Dedicated invite link: show the driver login page (DO NOT auto-login)
+  if (inviteToken) {
+    try {
+      window.localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    return {
+      session: null,
+      invite: {
+        inviteToken,
+        email: params.get('email')?.trim() || '',
+        driverName: params.get('name')?.trim() || undefined,
+        partnerName: params.get('partner')?.trim() || undefined,
+        routeFrom: params.get('from')?.trim() || undefined,
+        routeTo: params.get('to')?.trim() || undefined,
+        vehicle: params.get('vehicle')?.trim() || undefined,
+      },
+    };
+  }
+
   const paramUser = params.get('user')?.trim();
   const paramEmail = params.get('email')?.trim();
   if (paramUser || paramEmail) {
@@ -164,22 +193,93 @@ function readInitialSession(): DriverSession | null {
       // ignore storage errors
     }
     window.history.replaceState({}, '', window.location.pathname);
-    return next;
+    return { session: next, invite: null };
   }
 
   try {
     const raw = window.localStorage.getItem(SESSION_KEY);
-    if (raw) return JSON.parse(raw) as DriverSession;
+    if (raw) return { session: JSON.parse(raw) as DriverSession, invite: null };
   } catch {
     // ignore storage errors
   }
 
-  return null;
+  return { session: null, invite: null };
 }
 
 export function DriverProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<DriverSession | null>(readInitialSession);
+  const [boot] = useState(readBootState);
+  const [session, setSession] = useState<DriverSession | null>(boot.session);
+  const [pendingInvite, setPendingInvite] = useState<PendingDriverInvite | null>(boot.invite);
   const [deliveries, setDeliveries] = useState<DriverDelivery[]>(INITIAL_DELIVERIES);
+
+  // Hydrate invite details from dev sync server when arriving via ?invite=token
+  useEffect(() => {
+    if (!pendingInvite) return;
+    let cancelled = false;
+    fetchDriverSyncState().then((syncState) => {
+      if (cancelled) return;
+      const found = syncState.accounts.find(
+        (acc) =>
+          acc.inviteToken === pendingInvite.inviteToken ||
+          (pendingInvite.email &&
+            acc.workEmail.toLowerCase() === pendingInvite.email.toLowerCase())
+      );
+      if (!found) return;
+      setPendingInvite((prev) =>
+        prev
+          ? {
+              ...prev,
+              email: found.workEmail,
+              driverName: found.fullName,
+              partnerName: found.partnerName,
+              routeFrom: found.routeFrom,
+              routeTo: found.routeTo,
+              vehicle: found.vehicle,
+            }
+          : null
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingInvite?.inviteToken]);
+
+  // Refresh active session profile (e.g. avatar or revoked access) from dev sync server
+  useEffect(() => {
+    if (!session?.courierId) return;
+    let cancelled = false;
+    fetchDriverSyncState().then((syncState) => {
+      if (cancelled) return;
+      const found = syncState.accounts.find(
+        (acc) =>
+          acc.courierId === session.courierId ||
+          acc.workEmail.toLowerCase() === session.email.toLowerCase()
+      );
+      if (!found) return;
+      if (found.status === 'removed') {
+        setSession(null);
+        return;
+      }
+      setSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              driverName: found.fullName,
+              phone: found.phone,
+              vehicle: found.vehicle,
+              routeFrom: found.routeFrom,
+              routeTo: found.routeTo,
+              partnerName: found.partnerName,
+              avatarUrl: found.avatarUrl,
+              mustChangePassword: found.mustChangePassword,
+            }
+          : null
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.courierId]);
 
   useEffect(() => {
     try {
@@ -193,17 +293,174 @@ export function DriverProvider({ children }: { children: ReactNode }) {
     }
   }, [session]);
 
-  const loginDriver = useCallback((email: string, name?: string) => {
-    const cleanEmail = email.trim() || 'kurier@blou.pl';
-    setSession({
-      driverName: name?.trim() || cleanEmail.split('@')[0] || 'Kurier Blou',
-      email: cleanEmail,
-    });
-  }, []);
+  const loginDriver = useCallback(
+    async (
+      email: string,
+      password?: string,
+      name?: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const cleanEmail = email.trim().toLowerCase() || 'kurier@blou.pl';
+      const syncState = await fetchDriverSyncState();
+      const matchedAccount = syncState.accounts.find(
+        (acc) => acc.workEmail.toLowerCase() === cleanEmail
+      );
+
+      if (matchedAccount) {
+        if (matchedAccount.status === 'removed') {
+          return {
+            ok: false,
+            error: 'Dostęp do tego konta został cofnięty przez administratora.',
+          };
+        }
+        if ((password ?? '') !== matchedAccount.password) {
+          return {
+            ok: false,
+            error: 'Nieprawidłowe hasło. Sprawdź hasło tymczasowe przekazane przez restaurację.',
+          };
+        }
+
+        setSession({
+          driverName: matchedAccount.fullName,
+          email: matchedAccount.workEmail,
+          courierId: matchedAccount.courierId,
+          partnerName: matchedAccount.partnerName,
+          phone: matchedAccount.phone,
+          vehicle: matchedAccount.vehicle,
+          routeFrom: matchedAccount.routeFrom,
+          routeTo: matchedAccount.routeTo,
+          avatarUrl: matchedAccount.avatarUrl,
+          mustChangePassword: matchedAccount.mustChangePassword,
+          inviteToken: matchedAccount.inviteToken,
+        });
+        setPendingInvite(null);
+        if (window.location.search.includes('invite=')) {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        return { ok: true };
+      }
+
+      // If arriving via an invite token that isn't synced in this browser, still honour demo creds
+      setSession({
+        driverName: name?.trim() || pendingInvite?.driverName || cleanEmail.split('@')[0] || 'Kurier Blou',
+        email: cleanEmail,
+        partnerName: pendingInvite?.partnerName,
+        vehicle: pendingInvite?.vehicle,
+        routeFrom: pendingInvite?.routeFrom,
+        routeTo: pendingInvite?.routeTo,
+      });
+      setPendingInvite(null);
+      if (window.location.search.includes('invite=')) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+      return { ok: true };
+    },
+    [pendingInvite]
+  );
 
   const logoutDriver = useCallback(() => {
     setSession(null);
   }, []);
+
+  const changeDriverPassword = useCallback(
+    async (
+      currentPassword: string,
+      nextPassword: string
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (!session) return { ok: false, message: 'Brak aktywnej sesji.' };
+      if (nextPassword.trim().length < 6) {
+        return { ok: false, message: 'Nowe hasło musi mieć co najmniej 6 znaków.' };
+      }
+
+      const syncState = await fetchDriverSyncState();
+      const idx = syncState.accounts.findIndex(
+        (acc) =>
+          (session.courierId && acc.courierId === session.courierId) ||
+          acc.workEmail.toLowerCase() === session.email.toLowerCase()
+      );
+
+      if (idx >= 0) {
+        if (currentPassword !== syncState.accounts[idx].password) {
+          return { ok: false, message: 'Obecne hasło jest nieprawidłowe.' };
+        }
+        const nextAccounts = [...syncState.accounts];
+        nextAccounts[idx] = {
+          ...nextAccounts[idx],
+          password: nextPassword.trim(),
+          mustChangePassword: false,
+        };
+        await saveDriverSyncState({
+          accounts: nextAccounts,
+          removalRequests: syncState.removalRequests,
+        });
+      }
+
+      setSession((prev) => (prev ? { ...prev, mustChangePassword: false } : null));
+      return { ok: true, message: 'Hasło zostało zaktualizowane.' };
+    },
+    [session]
+  );
+
+  const updateDriverAvatar = useCallback(
+    async (file: File): Promise<{ ok: boolean; message: string }> => {
+      if (!session) return { ok: false, message: 'Brak aktywnej sesji.' };
+      try {
+        const avatarUrl = await processDriverAvatarFile(file);
+        setSession((prev) => (prev ? { ...prev, avatarUrl } : null));
+
+        const syncState = await fetchDriverSyncState();
+        const idx = syncState.accounts.findIndex(
+          (acc) =>
+            (session.courierId && acc.courierId === session.courierId) ||
+            acc.workEmail.toLowerCase() === session.email.toLowerCase()
+        );
+        if (idx >= 0) {
+          const nextAccounts = [...syncState.accounts];
+          nextAccounts[idx] = {
+            ...nextAccounts[idx],
+            avatarUrl,
+          };
+          await saveDriverSyncState({
+            accounts: nextAccounts,
+            removalRequests: syncState.removalRequests,
+          });
+        }
+
+        return {
+          ok: true,
+          message: 'Zdjęcie zapisane i widoczne także w panelu restauracji.',
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          message: err instanceof Error ? err.message : 'Nie udało się zapisać zdjęcia.',
+        };
+      }
+    },
+    [session]
+  );
+
+  const removeDriverAvatar = useCallback(async () => {
+    if (!session) return;
+    setSession((prev) => (prev ? { ...prev, avatarUrl: undefined } : null));
+
+    const syncState = await fetchDriverSyncState();
+    const idx = syncState.accounts.findIndex(
+      (acc) =>
+        (session.courierId && acc.courierId === session.courierId) ||
+        acc.workEmail.toLowerCase() === session.email.toLowerCase()
+    );
+    if (idx >= 0) {
+      const nextAccounts = [...syncState.accounts];
+      nextAccounts[idx] = {
+        ...nextAccounts[idx],
+        avatarUrl: undefined,
+      };
+      await saveDriverSyncState({
+        accounts: nextAccounts,
+        removalRequests: syncState.removalRequests,
+      });
+    }
+  }, [session]);
 
   const advanceStatus = useCallback((deliveryId: string) => {
     setDeliveries((prev) =>
@@ -227,12 +484,26 @@ export function DriverProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DriverContextValue>(
     () => ({
       session,
+      pendingInvite,
       loginDriver,
       logoutDriver,
+      changeDriverPassword,
+      updateDriverAvatar,
+      removeDriverAvatar,
       deliveries,
       advanceStatus,
     }),
-    [session, loginDriver, logoutDriver, deliveries, advanceStatus]
+    [
+      session,
+      pendingInvite,
+      loginDriver,
+      logoutDriver,
+      changeDriverPassword,
+      updateDriverAvatar,
+      removeDriverAvatar,
+      deliveries,
+      advanceStatus,
+    ]
   );
 
   return <DriverContext.Provider value={value}>{children}</DriverContext.Provider>;

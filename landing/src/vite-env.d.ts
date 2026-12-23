@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly VITE_WEBAPP_URL?: string;
   readonly VITE_PARTNERS_URL?: string;
   readonly VITE_DRIVER_URL?: string;
+  readonly VITE_GOOGLE_CLIENT_ID?: string;
 }
 
 interface ImportMeta {

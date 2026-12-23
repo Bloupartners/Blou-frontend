@@ -3072,6 +3072,83 @@ textarea:focus-visible {
   }
 }
 
+/* ========== Partner Driver Removal Requests (Fleet Panel) ========== */
+.adm-removal-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--adm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-removal-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--adm-ink);
+}
+
+.adm-removal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-removal-card {
+  padding: 10px;
+  border-radius: 12px;
+  background-color: var(--adm-card-elevated);
+  border: 1px solid var(--adm-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-removal-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.adm-removal-card__meta strong {
+  color: var(--adm-ink);
+}
+
+.adm-removal-card__meta span,
+.adm-removal-card__meta small {
+  color: var(--adm-muted);
+}
+
+.adm-removal-note {
+  font-style: italic;
+}
+
+.adm-removal-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.adm-removal-btn {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--adm-border-strong);
+  background-color: transparent;
+  color: var(--adm-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adm-removal-btn--approve {
+  border-color: rgba(248, 113, 113, 0.45);
+  background-color: rgba(248, 113, 113, 0.16);
+  color: var(--theme-banner-danger-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

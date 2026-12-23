@@ -1,7 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAdminData } from '../context/adminDataCore';
 import { AdminCampusMap } from '../components/AdminCampusMap';
 import type { AdminSection, DriverSummary } from '../data/mockAdminData';
+import {
+  fetchDriverSyncState,
+  saveDriverSyncState,
+  type DriverRemovalRequest,
+} from '../utils/driverAccessSync';
 
 interface FleetViewProps {
   onNavigate: (section: AdminSection) => void;
@@ -17,6 +22,44 @@ export function FleetView({ onNavigate }: FleetViewProps) {
   const [showRoutes, setShowRoutes] = useState(true);
   const [showZones, setShowZones] = useState(true);
   const [showHubs, setShowHubs] = useState(true);
+  const [removalRequests, setRemovalRequests] = useState<DriverRemovalRequest[]>([]);
+
+  const loadRemovalRequests = useCallback(async () => {
+    const syncState = await fetchDriverSyncState();
+    setRemovalRequests(syncState.removalRequests.filter((r) => r.status === 'pending'));
+  }, []);
+
+  useEffect(() => {
+    void loadRemovalRequests();
+    const onFocus = () => {
+      void loadRemovalRequests();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [loadRemovalRequests]);
+
+  async function handleRemovalDecision(requestId: string, decision: 'approved' | 'rejected') {
+    const syncState = await fetchDriverSyncState();
+    const target = syncState.removalRequests.find((r) => r.id === requestId);
+    if (!target) return;
+
+    const nextRequests = syncState.removalRequests.map((r) =>
+      r.id === requestId ? { ...r, status: decision } : r
+    );
+    const nextAccounts = syncState.accounts.map((acc) => {
+      if (acc.courierId !== target.courierId) return acc;
+      return {
+        ...acc,
+        status: decision === 'approved' ? ('removed' as const) : ('active' as const),
+      };
+    });
+
+    await saveDriverSyncState({
+      accounts: nextAccounts,
+      removalRequests: nextRequests,
+    });
+    setRemovalRequests(nextRequests.filter((r) => r.status === 'pending'));
+  }
 
   const counts = useMemo(
     () => ({
@@ -128,6 +171,46 @@ export function FleetView({ onNavigate }: FleetViewProps) {
             <p className="adm-v2-card-sub">No couriers match your filter.</p>
           )}
         </div>
+
+        {removalRequests.length > 0 && (
+          <div className="adm-removal-panel" role="region" aria-label="Partner removal requests">
+            <div className="adm-removal-panel__head">
+              <strong>Partner Removal Requests</strong>
+              <span className="adm-rail-badge">{removalRequests.length}</span>
+            </div>
+
+            <div className="adm-removal-list">
+              {removalRequests.map((req) => (
+                <article key={req.id} className="adm-removal-card">
+                  <div className="adm-removal-card__meta">
+                    <strong>{req.driverName}</strong>
+                    <span>
+                      {req.partnerName} · {req.vehicle}
+                    </span>
+                    <small>Reason: {req.reason}</small>
+                    {req.note && <small className="adm-removal-note">{req.note}</small>}
+                  </div>
+                  <div className="adm-removal-actions">
+                    <button
+                      type="button"
+                      onClick={() => void handleRemovalDecision(req.id, 'approved')}
+                      className="adm-removal-btn adm-removal-btn--approve"
+                    >
+                      Approve Removal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemovalDecision(req.id, 'rejected')}
+                      className="adm-removal-btn"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
       </aside>
 
       {/* Right Interactive Campus Radar Map */}

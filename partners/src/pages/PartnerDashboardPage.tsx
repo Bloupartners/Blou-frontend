@@ -1,9 +1,13 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { AddProductModal } from '../components/AddProductModal';
+import { GrantDriverAccessModal } from '../components/GrantDriverAccessModal';
+import { RemoveDriverRequestModal } from '../components/RemoveDriverRequestModal';
+import { ThemePillToggle } from '../components/ThemePillToggle';
 import {
   type BatchStatus,
   type CalendarEventKind,
   type CourierStatus,
+  type PartnerCourier,
   type PartnerOrder,
   type ProductionBatch,
   usePartnerContext,
@@ -363,6 +367,8 @@ export function PartnerDashboardPage() {
     advanceOrderStatus,
     couriers,
     cycleCourierStatus,
+    grantCourierAccess,
+    requestCourierRemoval,
     calendarEvents,
     addCalendarEvent,
   } = usePartnerContext();
@@ -389,6 +395,10 @@ export function PartnerDashboardPage() {
 
   const [courierFilter, setCourierFilter] = useState<'Wszystkie' | CourierStatus>('Wszystkie');
   const [selectedCourierId, setSelectedCourierId] = useState<string>('cr-1');
+  const [grantModalOpen, setGrantModalOpen] = useState(false);
+  const [grantTargetCourier, setGrantTargetCourier] = useState<PartnerCourier | null>(null);
+  const [removeTargetCourier, setRemoveTargetCourier] = useState<PartnerCourier | null>(null);
+  const [copiedCourierId, setCopiedCourierId] = useState<string | null>(null);
 
   const [calendarMonth, setCalendarMonth] = useState<{ year: number; month: number }>({
     year: 2026,
@@ -629,6 +639,8 @@ export function PartnerDashboardPage() {
           </div>
 
           <div className="partners-topbar__right">
+            <ThemePillToggle />
+
             <div className="partners-notif-wrap">
               <button
                 type="button"
@@ -1511,19 +1523,32 @@ export function PartnerDashboardPage() {
                   </p>
                 </div>
 
-                <div className="partners-filter-chips" role="group" aria-label="Filtruj kurierów po statusie">
-                  {(['Wszystkie', 'W trasie', 'Oczekuje na odbiór', 'Dostępny', 'Przerwa'] as const).map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setCourierFilter(status)}
-                      aria-pressed={courierFilter === status}
-                      className={`partners-filter-chip ${courierFilter === status ? 'partners-filter-chip--active' : ''}`}
-                    >
-                      {status === 'Wszystkie' ? `Wszyscy (${couriers.length})` : status}
-                    </button>
-                  ))}
+                <div className="partners-couriers-hero-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGrantTargetCourier(null);
+                      setGrantModalOpen(true);
+                    }}
+                    className="partners-btn-primary"
+                  >
+                    + Nadaj dostęp dostawcy
+                  </button>
                 </div>
+              </div>
+
+              <div className="partners-filter-chips" role="group" aria-label="Filtruj kurierów po statusie" style={{ marginBottom: '20px' }}>
+                {(['Wszystkie', 'W trasie', 'Oczekuje na odbiór', 'Dostępny', 'Przerwa'] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setCourierFilter(status)}
+                    aria-pressed={courierFilter === status}
+                    className={`partners-filter-chip ${courierFilter === status ? 'partners-filter-chip--active' : ''}`}
+                  >
+                    {status === 'Wszystkie' ? `Wszyscy (${couriers.length})` : status}
+                  </button>
+                ))}
               </div>
 
               <section className="partners-kpi-strip" aria-label="Statystyki dostawców">
@@ -1553,9 +1578,11 @@ export function PartnerDashboardPage() {
               </section>
 
               <div className="partners-overview-split">
-                <section className="partners-surface-card" aria-label="Lista pięciu dostawców">
+                <section className="partners-surface-card" aria-label="Lista dostawców">
                   <div className="partners-surface-card__head">
-                    <h2 className="partners-surface-card__title">Pięciu dostawców</h2>
+                    <h2 className="partners-surface-card__title">
+                      {couriers.length === 5 ? 'Pięciu dostawców' : 'Zespół dostawców'}
+                    </h2>
                     <span className="partners-surface-card__count">
                       {filteredCouriers.length} / {couriers.length} osób
                     </span>
@@ -1581,12 +1608,30 @@ export function PartnerDashboardPage() {
                         >
                           <div className="partners-courier-main">
                             <span className="partners-courier-avatar" aria-hidden="true">
-                              {courier.initials}
+                              {courier.avatarUrl ? (
+                                <img
+                                  src={courier.avatarUrl}
+                                  alt={courier.name}
+                                  className="partners-courier-avatar__img"
+                                />
+                              ) : (
+                                courier.initials
+                              )}
                             </span>
                             <div>
-                              <div className="partners-cell-strong">{courier.name}</div>
+                              <div className="partners-courier-name-row">
+                                <span className="partners-cell-strong">{courier.name}</span>
+                                {courier.portalAccess?.enabled && (
+                                  <span className="partners-mini-badge">Dostęp aktywny</span>
+                                )}
+                                {courier.removalRequest?.status === 'pending' && (
+                                  <span className="partners-mini-badge partners-mini-badge--warn">
+                                    Oczekuje na usunięcie
+                                  </span>
+                                )}
+                              </div>
                               <div className="partners-muted-sm">
-                                {courier.vehicle} · {courier.currentZone}
+                                {courier.vehicle} · {courier.routeFrom && courier.routeTo ? `${courier.routeFrom} → ${courier.routeTo}` : courier.currentZone}
                               </div>
                             </div>
                           </div>
@@ -1626,7 +1671,15 @@ export function PartnerDashboardPage() {
 
                       <div className="partners-detail-head">
                         <span className="partners-courier-avatar partners-courier-avatar--lg" aria-hidden="true">
-                          {selectedCourier.initials}
+                          {selectedCourier.avatarUrl ? (
+                            <img
+                              src={selectedCourier.avatarUrl}
+                              alt={selectedCourier.name}
+                              className="partners-courier-avatar__img"
+                            />
+                          ) : (
+                            selectedCourier.initials
+                          )}
                         </span>
                         <div>
                           <h2 className="partners-detail-name">{selectedCourier.name}</h2>
@@ -1645,8 +1698,28 @@ export function PartnerDashboardPage() {
                           </dd>
                         </div>
                         <div>
-                          <dt>Strefa docelowa</dt>
-                          <dd>{selectedCourier.currentZone}</dd>
+                          <dt>Trasa pracy</dt>
+                          <dd>
+                            {selectedCourier.routeFrom && selectedCourier.routeTo
+                              ? `${selectedCourier.routeFrom} → ${selectedCourier.routeTo}`
+                              : selectedCourier.currentZone}
+                          </dd>
+                        </div>
+                        {selectedCourier.workEmail && (
+                          <div>
+                            <dt>Email służbowy</dt>
+                            <dd style={{ wordBreak: 'break-word' }}>{selectedCourier.workEmail}</dd>
+                          </div>
+                        )}
+                        <div>
+                          <dt>Dostęp do portalu</dt>
+                          <dd>
+                            {selectedCourier.portalAccess?.enabled ? (
+                              <span className="partners-mini-badge">Aktywny</span>
+                            ) : (
+                              <span className="partners-muted-sm">Nie nadano</span>
+                            )}
+                          </dd>
                         </div>
                         <div>
                           <dt>Zamówienie</dt>
@@ -1671,13 +1744,75 @@ export function PartnerDashboardPage() {
                       </dl>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => cycleCourierStatus(selectedCourier.id)}
-                      className="partners-btn-secondary partners-btn-full"
-                    >
-                      Zmień status kuriera →
-                    </button>
+                    <div className="partners-detail-actions">
+                      {selectedCourier.portalAccess?.enabled ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const url = selectedCourier.portalAccess?.inviteUrl || '';
+                              try {
+                                await navigator.clipboard.writeText(url);
+                              } catch {
+                                const area = document.createElement('textarea');
+                                area.value = url;
+                                document.body.appendChild(area);
+                                area.select();
+                                document.execCommand('copy');
+                                area.remove();
+                              }
+                              setCopiedCourierId(selectedCourier.id);
+                              window.setTimeout(() => setCopiedCourierId(null), 2200);
+                            }}
+                            className="partners-btn-primary partners-btn-full"
+                          >
+                            {copiedCourierId === selectedCourier.id
+                              ? '✓ Skopiowano link!'
+                              : 'Kopiuj link logowania'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGrantTargetCourier(selectedCourier);
+                              setGrantModalOpen(true);
+                            }}
+                            className="partners-btn-secondary partners-btn-full"
+                          >
+                            Pokaż dane logowania
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGrantTargetCourier(selectedCourier);
+                            setGrantModalOpen(true);
+                          }}
+                          className="partners-btn-primary partners-btn-full"
+                        >
+                          Nadaj dostęp do portalu
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => cycleCourierStatus(selectedCourier.id)}
+                        className="partners-btn-secondary partners-btn-full"
+                      >
+                        Zmień status kuriera →
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={selectedCourier.removalRequest?.status === 'pending'}
+                        onClick={() => setRemoveTargetCourier(selectedCourier)}
+                        className="partners-btn-danger-ghost partners-btn-full"
+                      >
+                        {selectedCourier.removalRequest?.status === 'pending'
+                          ? 'Prośba o usunięcie wysłana do admina'
+                          : 'Poproś o usunięcie dostawcy'}
+                      </button>
+                    </div>
                   </aside>
                 )}
               </div>
@@ -2096,6 +2231,23 @@ export function PartnerDashboardPage() {
         open={isAddProductOpen}
         onClose={() => setIsAddProductOpen(false)}
         onSubmitProduct={addProduct}
+      />
+
+      <GrantDriverAccessModal
+        open={grantModalOpen}
+        onClose={() => {
+          setGrantModalOpen(false);
+          setGrantTargetCourier(null);
+        }}
+        defaultRouteFrom={profile.companyName}
+        initialCourier={grantTargetCourier}
+        onGrant={grantCourierAccess}
+      />
+
+      <RemoveDriverRequestModal
+        courier={removeTargetCourier}
+        onClose={() => setRemoveTargetCourier(null)}
+        onSubmit={requestCourierRemoval}
       />
     </div>
   );

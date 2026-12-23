@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  disableGoogleAutoSelect,
+  exchangeGoogleIdToken,
+  logoutFromBackend,
+} from '../utils/googleAuth';
+import {
   ClientContext,
   type AddToCartOptions,
+  type AuthProvider,
   type CartItem,
   type ClientContextValue,
   type ClientDish,
@@ -11,6 +17,14 @@ import {
 
 const SESSION_KEY = 'blou.webapp.session';
 const ORDERS_KEY = 'blou.webapp.orders';
+
+const GUEST_SESSION: ClientSession = {
+  isAuthenticated: false,
+  authProvider: 'guest',
+  userName: 'Gość',
+  email: '',
+  defaultPickupPoint: 'Warszawa, Śródmieście',
+};
 
 const INITIAL_DISHES: ClientDish[] = [
   {
@@ -143,22 +157,33 @@ function buildCartKey(dishId: string, base?: string, sauce?: string): string {
   return `${dishId}::${base || ''}::${sauce || ''}`;
 }
 
-function readInitialSession(): ClientSession {
-  const defaultSession: ClientSession = {
-    userName: 'Jan Kowalski',
-    email: 'jan@student.edu.pl',
-    defaultPickupPoint: 'Warszawa, Śródmieście',
-  };
+function normalizeProvider(raw: string | null | undefined): AuthProvider {
+  if (raw === 'google') return 'google';
+  if (raw === 'password') return 'password';
+  return 'guest';
+}
 
+function readInitialSession(): ClientSession {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
     const paramUser = params.get('user')?.trim();
     const paramEmail = params.get('email')?.trim();
-    if (paramUser || paramEmail) {
+    const paramProvider = params.get('provider')?.trim();
+    const paramAvatar = params.get('avatar')?.trim();
+    const paramPendingSync = params.get('pendingSync')?.trim();
+
+    if (paramUser || paramEmail || paramProvider) {
+      const provider: AuthProvider =
+        paramProvider === 'google' ? 'google' : paramUser || paramEmail ? 'password' : 'guest';
       const next: ClientSession = {
-        ...defaultSession,
-        userName: paramUser || defaultSession.userName,
-        email: paramEmail || defaultSession.email,
+        ...GUEST_SESSION,
+        isAuthenticated: provider !== 'guest',
+        authProvider: provider,
+        userName: paramUser || paramEmail?.split('@')[0]?.trim() || 'Klient Blou',
+        email: paramEmail || '',
+        avatarUrl: paramAvatar || undefined,
+        emailVerified: provider === 'google' ? true : undefined,
+        pendingBackendSync: paramPendingSync === 'true' ? true : undefined,
       };
       try {
         window.localStorage.setItem(SESSION_KEY, JSON.stringify(next));
@@ -172,14 +197,32 @@ function readInitialSession(): ClientSession {
     try {
       const raw = window.localStorage.getItem(SESSION_KEY);
       if (raw) {
-        return { ...defaultSession, ...(JSON.parse(raw) as Partial<ClientSession>) };
+        const parsed = JSON.parse(raw) as Partial<ClientSession>;
+        const inferredProvider = normalizeProvider(
+          parsed.authProvider ?? (parsed.email ? 'password' : 'guest')
+        );
+        const isAuthenticated =
+          typeof parsed.isAuthenticated === 'boolean'
+            ? parsed.isAuthenticated
+            : inferredProvider !== 'guest' && Boolean(parsed.email);
+
+        return {
+          ...GUEST_SESSION,
+          ...parsed,
+          isAuthenticated,
+          authProvider: isAuthenticated ? inferredProvider : 'guest',
+          userName: isAuthenticated
+            ? parsed.userName?.trim() || parsed.email?.split('@')[0] || 'Klient Blou'
+            : GUEST_SESSION.userName,
+          email: isAuthenticated ? parsed.email || '' : '',
+        };
       }
     } catch {
       // ignore storage errors
     }
   }
 
-  return defaultSession;
+  return GUEST_SESSION;
 }
 
 function readInitialOrders(): ClientOrder[] {
@@ -235,6 +278,77 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const updateSession = useCallback((patch: Partial<ClientSession>) => {
     setSession((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  const signInWithGoogle = useCallback(async (idToken: string) => {
+    const result = await exchangeGoogleIdToken(idToken, 'WEBAPP');
+    const pendingBackendSync = result.mode === 'dev-local';
+
+    setSession((prev) => ({
+      ...prev,
+      isAuthenticated: true,
+      authProvider: 'google',
+      userId: result.user.id,
+      userName: result.user.fullName,
+      email: result.user.email,
+      avatarUrl: result.user.avatarUrl,
+      emailVerified: result.user.emailVerified !== false,
+      pendingBackendSync,
+      defaultPickupPoint: result.user.defaultPickupPoint || prev.defaultPickupPoint,
+    }));
+
+    return { pendingBackendSync };
+  }, []);
+
+  const signInDevGooglePreview = useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      isAuthenticated: true,
+      authProvider: 'google',
+      userId: 'google-dev-preview',
+      userName: 'Jan Kowalski',
+      email: 'jan.kowalski@gmail.com',
+      avatarUrl: undefined,
+      emailVerified: true,
+      pendingBackendSync: true,
+    }));
+  }, []);
+
+  const signInWithEmail = useCallback((userName: string, email: string) => {
+    const cleanEmail = email.trim();
+    const cleanName = userName.trim() || cleanEmail.split('@')[0]?.trim() || 'Klient Blou';
+
+    setSession((prev) => ({
+      ...prev,
+      isAuthenticated: true,
+      authProvider: 'password',
+      userId: undefined,
+      userName: cleanName,
+      email: cleanEmail,
+      avatarUrl: undefined,
+      emailVerified: undefined,
+      pendingBackendSync: true,
+    }));
+  }, []);
+
+  const logout = useCallback(async () => {
+    disableGoogleAutoSelect();
+    setSession((prev) => ({
+      ...GUEST_SESSION,
+      defaultPickupPoint: prev.defaultPickupPoint,
+    }));
+    try {
+      window.localStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({
+          ...GUEST_SESSION,
+          defaultPickupPoint: session.defaultPickupPoint,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+    await logoutFromBackend();
+  }, [session.defaultPickupPoint]);
 
   const addToCart = useCallback((dishId: string, options?: AddToCartOptions) => {
     const qty = Math.max(1, Math.floor(options?.quantity ?? 1));
@@ -328,6 +442,10 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       updateSession,
+      signInWithGoogle,
+      signInDevGooglePreview,
+      signInWithEmail,
+      logout,
       dishes,
       cart,
       cartCount,
@@ -336,7 +454,21 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       placeOrder,
       orders,
     }),
-    [session, updateSession, dishes, cart, cartCount, addToCart, changeQuantity, placeOrder, orders]
+    [
+      session,
+      updateSession,
+      signInWithGoogle,
+      signInDevGooglePreview,
+      signInWithEmail,
+      logout,
+      dishes,
+      cart,
+      cartCount,
+      addToCart,
+      changeQuantity,
+      placeOrder,
+      orders,
+    ]
   );
 
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;

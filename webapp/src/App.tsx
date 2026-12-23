@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { ClientAuthModal } from './components/ClientAuthModal';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { ClientProvider } from './context/ClientContext';
 import { type DishCategory, useClientContext } from './context/clientContextCore';
 import { ProductDetailView } from './pages/ProductDetailView';
@@ -30,10 +32,57 @@ function formatPln(value: number): string {
   return `${value.toFixed(2).replace('.', ',')} zł`;
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'KB';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function ClientAvatar({
+  name,
+  avatarUrl,
+  size,
+}: {
+  name: string;
+  avatarUrl?: string;
+  size: number;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (avatarUrl && !imgFailed) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={`Zdjęcie profilowe ${name}`}
+        width={size}
+        height={size}
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className="webapp-avatar-img"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+
+  return (
+    <span
+      className="webapp-avatar-fallback"
+      aria-hidden="true"
+      style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.38)) }}
+    >
+      {getInitials(name)}
+    </span>
+  );
+}
+
 function WebAppShell() {
   const {
     session,
     updateSession,
+    signInWithGoogle,
+    signInDevGooglePreview,
+    logout,
     dishes,
     cart,
     cartCount,
@@ -56,6 +105,9 @@ function WebAppShell() {
   const [pickupTime, setPickupTime] = useState(PICKUP_TIMES[0]);
   const [lastOrderCode, setLastOrderCode] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [profileGoogleError, setProfileGoogleError] = useState<string | null>(null);
+  const [profileGoogleLoading, setProfileGoogleLoading] = useState(false);
 
   const cartRef = useRef<HTMLElement | null>(null);
 
@@ -116,6 +168,28 @@ function WebAppShell() {
     }, 60);
   }
 
+  async function handleProfileGoogleCredential(idToken: string) {
+    setProfileGoogleError(null);
+    setProfileGoogleLoading(true);
+    try {
+      await signInWithGoogle(idToken);
+    } catch (err) {
+      setProfileGoogleError(
+        err instanceof Error
+          ? err.message
+          : 'Nie udało się dokończyć logowania przez Google. Spróbuj ponownie.'
+      );
+    } finally {
+      setProfileGoogleLoading(false);
+    }
+  }
+
+  async function handleLogout() {
+    await logout();
+    setProfileSaved(false);
+    setProfileGoogleError(null);
+  }
+
   return (
     <div className="webapp-shell">
       {/* Top Navigation matching uploaded design */}
@@ -168,16 +242,32 @@ function WebAppShell() {
           </nav>
 
           <div className="webapp-header__right">
-            <button
-              type="button"
-              onClick={() => {
-                setTab('profile');
-                setSelectedDishId(null);
-              }}
-              className="webapp-header__account"
-            >
-              {session.userName}
-            </button>
+            {session.isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('profile');
+                  setSelectedDishId(null);
+                }}
+                className="webapp-header__account-pill"
+                aria-label={`Profil klienta: ${session.userName}`}
+              >
+                <ClientAvatar
+                  name={session.userName}
+                  avatarUrl={session.avatarUrl}
+                  size={28}
+                />
+                <span className="webapp-header__account-name">{session.userName}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="webapp-header__account"
+              >
+                Zaloguj się
+              </button>
+            )}
             <button type="button" onClick={openMenuAndScrollToCart} className="webapp-header__cta">
               Zamów teraz ↗
             </button>
@@ -531,76 +621,153 @@ function WebAppShell() {
               </div>
             </div>
 
-            <form
-              className="webapp-profile-card"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setProfileSaved(true);
-              }}
-            >
-              <div>
-                <label htmlFor="client-name" className="webapp-field-label">
-                  IMIĘ I NAZWISKO
-                </label>
-                <input
-                  id="client-name"
-                  value={session.userName}
-                  onChange={(e) => {
-                    updateSession({ userName: e.target.value });
-                    setProfileSaved(false);
+            {!session.isAuthenticated ? (
+              <div className="webapp-profile-card webapp-profile-card--guest">
+                <h2 className="webapp-modal-title">Zaloguj się, aby zapisać swój profil</h2>
+                <p className="webapp-modal-lead">
+                  Użyj szybkiego logowania Google albo e-maila i hasła. Logowanie Google jest
+                  dostępne wyłącznie dla klientów <span translate="no">Blou</span>.
+                </p>
+
+                <GoogleSignInButton
+                  variant="light"
+                  isLoading={profileGoogleLoading}
+                  onCredential={handleProfileGoogleCredential}
+                  onDevPreview={() => {
+                    setProfileGoogleError(null);
+                    signInDevGooglePreview();
                   }}
-                  className="webapp-input"
                 />
-              </div>
-              <div>
-                <label htmlFor="client-email" className="webapp-field-label">
-                  ADRES E-MAIL
-                </label>
-                <input
-                  id="client-email"
-                  type="email"
-                  value={session.email}
-                  onChange={(e) => {
-                    updateSession({ email: e.target.value });
-                    setProfileSaved(false);
-                  }}
-                  className="webapp-input"
-                />
-              </div>
-              <div>
-                <label htmlFor="client-pickup" className="webapp-field-label">
-                  DOMYŚLNY PUNKT ODBIORU
-                </label>
-                <select
-                  id="client-pickup"
-                  value={session.defaultPickupPoint}
-                  onChange={(e) => {
-                    updateSession({ defaultPickupPoint: e.target.value });
-                    setProfileSaved(false);
-                  }}
-                  className="webapp-input"
-                >
-                  {PICKUP_POINTS.map((point) => (
-                    <option key={point} value={point}>
-                      {point}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {profileSaved && (
-                <div className="webapp-alert" role="status">
-                  Zapisano ustawienia konta klienta.
+
+                {profileGoogleError && (
+                  <div className="webapp-modal-error" role="alert" aria-live="polite">
+                    {profileGoogleError}
+                  </div>
+                )}
+
+                <div className="webapp-auth-divider" aria-hidden="true">
+                  <span>lub</span>
                 </div>
-              )}
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button type="submit" className="webapp-primary-btn" style={{ width: 'auto' }}>
-                  Zapisz profil
+
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="webapp-ghost-btn"
+                  style={{ alignSelf: 'flex-start' }}
+                >
+                  Zaloguj się e-mailem i hasłem →
                 </button>
-                <a href={`${landingUrl}/login`} className="webapp-ghost-btn">
-                  Wyloguj
-                </a>
               </div>
-            </form>
+            ) : (
+              <form
+                className="webapp-profile-card"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setProfileSaved(true);
+                }}
+              >
+                <div className="webapp-profile-identity">
+                  <ClientAvatar
+                    name={session.userName}
+                    avatarUrl={session.avatarUrl}
+                    size={56}
+                  />
+                  <div className="webapp-profile-identity__meta">
+                    <strong className="webapp-profile-identity__name">{session.userName}</strong>
+                    <span className="webapp-profile-identity__email">{session.email}</span>
+                    <div className="webapp-profile-badges">
+                      {session.authProvider === 'google' && (
+                        <span className="webapp-google-badge">
+                          Konto Google{session.emailVerified ? ' · Zweryfikowane' : ''}
+                        </span>
+                      )}
+                      {session.pendingBackendSync && (
+                        <span className="webapp-dev-badge">Tryb podglądu (bez backendu)</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {session.pendingBackendSync && (
+                  <p className="webapp-profile-sync-note" role="status">
+                    Sesja jest zapisana lokalnie. Po uruchomieniu endpointu{' '}
+                    <code translate="no">POST /api/v1/auth/google</code> zostanie zweryfikowana
+                    przez serwer.
+                  </p>
+                )}
+
+                <div>
+                  <label htmlFor="client-name" className="webapp-field-label">
+                    IMIĘ I NAZWISKO
+                  </label>
+                  <input
+                    id="client-name"
+                    name="fullName"
+                    autoComplete="name"
+                    value={session.userName}
+                    onChange={(e) => {
+                      updateSession({ userName: e.target.value });
+                      setProfileSaved(false);
+                    }}
+                    className="webapp-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="client-email" className="webapp-field-label">
+                    ADRES E-MAIL
+                  </label>
+                  <input
+                    id="client-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    spellCheck={false}
+                    readOnly={session.authProvider === 'google'}
+                    value={session.email}
+                    onChange={(e) => {
+                      updateSession({ email: e.target.value });
+                      setProfileSaved(false);
+                    }}
+                    className={`webapp-input ${
+                      session.authProvider === 'google' ? 'webapp-input--readonly' : ''
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="client-pickup" className="webapp-field-label">
+                    DOMYŚLNY PUNKT ODBIORU
+                  </label>
+                  <select
+                    id="client-pickup"
+                    value={session.defaultPickupPoint}
+                    onChange={(e) => {
+                      updateSession({ defaultPickupPoint: e.target.value });
+                      setProfileSaved(false);
+                    }}
+                    className="webapp-input"
+                  >
+                    {PICKUP_POINTS.map((point) => (
+                      <option key={point} value={point}>
+                        {point}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {profileSaved && (
+                  <div className="webapp-alert" role="status" aria-live="polite">
+                    Zapisano ustawienia konta klienta.
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button type="submit" className="webapp-primary-btn" style={{ width: 'auto' }}>
+                    Zapisz profil
+                  </button>
+                  <button type="button" onClick={handleLogout} className="webapp-ghost-btn">
+                    Wyloguj się
+                  </button>
+                </div>
+              </form>
+            )}
           </>
         )}
       </main>
@@ -642,6 +809,8 @@ function WebAppShell() {
           </div>
         </div>
       </footer>
+
+      <ClientAuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </div>
   );
 }

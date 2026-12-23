@@ -3,6 +3,7 @@ import {
   PartnerContext,
   type BatchStatus,
   type CourierStatus,
+  type GrantCourierAccessInput,
   type PartnerCalendarEvent,
   type PartnerContextValue,
   type PartnerCourier,
@@ -11,9 +12,17 @@ import {
   type PartnerProfile,
   type ProductionBatch,
 } from './partnerContextCore';
+import {
+  fetchDriverSyncState,
+  saveDriverSyncState,
+  type DriverRemovalRequest,
+  type DriverSyncState,
+  type ProvisionedDriverAccount,
+} from '../utils/driverAccessSync';
 
 const SESSION_KEY = 'blou.partners.auth';
 const PROFILE_KEY = 'blou.partners.profile';
+const COURIERS_KEY = 'blou.partners.couriers.v1';
 
 const DEFAULT_PROFILE: PartnerProfile = {
   companyName: 'Bistro Sąsiedzkie',
@@ -151,6 +160,8 @@ const INITIAL_COURIERS: PartnerCourier[] = [
     deliveriesToday: 9,
     rating: 4.9,
     phone: '+48 512 401 218',
+    routeFrom: 'Bistro Sąsiedzkie',
+    routeTo: 'DS Riviera · Wydział MiNI',
   },
   {
     id: 'cr-2',
@@ -164,6 +175,8 @@ const INITIAL_COURIERS: PartnerCourier[] = [
     deliveriesToday: 7,
     rating: 5.0,
     phone: '+48 509 882 340',
+    routeFrom: 'Bistro Sąsiedzkie',
+    routeTo: 'Akademik Żaczek',
   },
   {
     id: 'cr-3',
@@ -177,6 +190,8 @@ const INITIAL_COURIERS: PartnerCourier[] = [
     deliveriesToday: 11,
     rating: 4.8,
     phone: '+48 604 119 725',
+    routeFrom: 'Bistro Sąsiedzkie',
+    routeTo: 'Kampus Ochota · Biblioteka',
   },
   {
     id: 'cr-4',
@@ -190,6 +205,8 @@ const INITIAL_COURIERS: PartnerCourier[] = [
     deliveriesToday: 6,
     rating: 4.9,
     phone: '+48 531 740 912',
+    routeFrom: 'Bistro Sąsiedzkie',
+    routeTo: 'Strefa Śródmieście',
   },
   {
     id: 'cr-5',
@@ -203,6 +220,8 @@ const INITIAL_COURIERS: PartnerCourier[] = [
     deliveriesToday: 5,
     rating: 4.7,
     phone: '+48 698 302 554',
+    routeFrom: 'Bistro Sąsiedzkie',
+    routeTo: 'Kampus Mokotów · SGGW',
   },
 ];
 
@@ -311,6 +330,23 @@ const INITIAL_CALENDAR_EVENTS: PartnerCalendarEvent[] = [
   },
 ];
 
+function makeInitials(fullName: string): string {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0] || '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function generateInviteToken(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `drv_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  }
+  return `drv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function readInitialAuth(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -331,13 +367,142 @@ function readInitialProfile(): PartnerProfile {
   return DEFAULT_PROFILE;
 }
 
+function readInitialCouriers(): PartnerCourier[] {
+  if (typeof window === 'undefined') return INITIAL_COURIERS;
+  try {
+    const raw = window.localStorage.getItem(COURIERS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PartnerCourier[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return INITIAL_COURIERS;
+}
+
+function mergeCouriersWithSync(
+  current: PartnerCourier[],
+  syncState: DriverSyncState
+): PartnerCourier[] {
+  const approvedRemovedIds = new Set<string>(
+    syncState.removalRequests
+      .filter((req) => req.status === 'approved')
+      .map((req) => req.courierId)
+  );
+  syncState.accounts
+    .filter((acc) => acc.status === 'removed')
+    .forEach((acc) => approvedRemovedIds.add(acc.courierId));
+
+  const accountByCourierId = new Map<string, ProvisionedDriverAccount>();
+  syncState.accounts.forEach((acc) => {
+    accountByCourierId.set(acc.courierId, acc);
+  });
+
+  const latestReqByCourierId = new Map<string, DriverRemovalRequest>();
+  syncState.removalRequests.forEach((req) => {
+    latestReqByCourierId.set(req.courierId, req);
+  });
+
+  const updated = current
+    .filter((c) => !approvedRemovedIds.has(c.id))
+    .map((c) => {
+      const acc = accountByCourierId.get(c.id);
+      const req = latestReqByCourierId.get(c.id);
+      let next = c;
+
+      if (acc) {
+        next = {
+          ...next,
+          workEmail: acc.workEmail || next.workEmail,
+          routeFrom: acc.routeFrom || next.routeFrom,
+          routeTo: acc.routeTo || next.routeTo,
+          avatarUrl: acc.avatarUrl !== undefined ? acc.avatarUrl : next.avatarUrl,
+          portalAccess: {
+            enabled: acc.status !== 'removed',
+            inviteToken: acc.inviteToken,
+            inviteUrl: acc.inviteUrl,
+            tempPassword: acc.password,
+            mustChangePassword: acc.mustChangePassword,
+            grantedAt: acc.grantedAt,
+          },
+        };
+      }
+
+      if (req && req.status === 'pending') {
+        next = {
+          ...next,
+          removalRequest: {
+            id: req.id,
+            reason: req.reason,
+            note: req.note,
+            requestedAt: req.requestedAt,
+            status: 'pending',
+          },
+        };
+      } else if (req && req.status === 'rejected' && next.removalRequest?.id === req.id) {
+        next = {
+          ...next,
+          removalRequest: undefined,
+        };
+      }
+
+      return next;
+    });
+
+  // Also include provisioned accounts that might have been created in another tab
+  const existingIds = new Set(updated.map((c) => c.id));
+  syncState.accounts.forEach((acc) => {
+    if (acc.status === 'removed' || approvedRemovedIds.has(acc.courierId)) return;
+    if (existingIds.has(acc.courierId)) return;
+    const req = latestReqByCourierId.get(acc.courierId);
+    updated.unshift({
+      id: acc.courierId,
+      name: acc.fullName,
+      initials: makeInitials(acc.fullName),
+      vehicle: acc.vehicle as PartnerCourier['vehicle'],
+      status: 'Dostępny',
+      currentZone: acc.routeTo || acc.routeFrom,
+      assignedOrder: 'Brak przypisania',
+      eta: 'Natychmiast',
+      deliveriesToday: 0,
+      rating: 5.0,
+      phone: acc.phone,
+      workEmail: acc.workEmail,
+      routeFrom: acc.routeFrom,
+      routeTo: acc.routeTo,
+      avatarUrl: acc.avatarUrl,
+      portalAccess: {
+        enabled: true,
+        inviteToken: acc.inviteToken,
+        inviteUrl: acc.inviteUrl,
+        tempPassword: acc.password,
+        mustChangePassword: acc.mustChangePassword,
+        grantedAt: acc.grantedAt,
+      },
+      removalRequest:
+        req && req.status === 'pending'
+          ? {
+              id: req.id,
+              reason: req.reason,
+              note: req.note,
+              requestedAt: req.requestedAt,
+              status: 'pending',
+            }
+          : undefined,
+    });
+  });
+
+  return updated;
+}
+
 export function PartnerProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(readInitialAuth);
   const [profile, setProfile] = useState<PartnerProfile>(readInitialProfile);
   const [products, setProducts] = useState<PartnerProduct[]>(INITIAL_PRODUCTS);
   const [batches, setBatches] = useState<ProductionBatch[]>(INITIAL_BATCHES);
   const [orders, setOrders] = useState<PartnerOrder[]>(INITIAL_ORDERS);
-  const [couriers, setCouriers] = useState<PartnerCourier[]>(INITIAL_COURIERS);
+  const [couriers, setCouriers] = useState<PartnerCourier[]>(readInitialCouriers);
   const [calendarEvents, setCalendarEvents] = useState<PartnerCalendarEvent[]>(INITIAL_CALENDAR_EVENTS);
 
   useEffect(() => {
@@ -355,6 +520,37 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       // ignore storage errors
     }
   }, [profile]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COURIERS_KEY, JSON.stringify(couriers));
+    } catch {
+      // ignore storage errors
+    }
+  }, [couriers]);
+
+  const syncCouriersFromServer = useCallback(async () => {
+    const syncState = await fetchDriverSyncState();
+    setCouriers((prev) => mergeCouriersWithSync(prev, syncState));
+  }, []);
+
+  useEffect(() => {
+    void syncCouriersFromServer();
+    const onFocus = () => {
+      void syncCouriersFromServer();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void syncCouriersFromServer();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [syncCouriersFromServer]);
 
   const loginPartner = useCallback((email: string) => {
     setProfile((prev) => ({
@@ -517,6 +713,219 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const grantCourierAccess = useCallback(
+    async (input: GrantCourierAccessInput): Promise<PartnerCourier> => {
+      const firstName = input.firstName.trim();
+      const lastName = input.lastName.trim();
+      const fullName = `${firstName} ${lastName}`.trim();
+      const workEmail = input.workEmail.trim().toLowerCase();
+      const routeFrom = input.routeFrom.trim() || profile.companyName;
+      const routeTo = input.routeTo.trim() || 'Kampus Główny';
+      const phone = input.phone.trim();
+      const driverBaseUrl =
+        ((import.meta.env.VITE_DRIVER_URL as string | undefined) || 'http://localhost:5176').replace(
+          /\/$/,
+          ''
+        );
+
+      const inviteToken = generateInviteToken();
+      const inviteParams = new URLSearchParams({
+        invite: inviteToken,
+        email: workEmail,
+        name: fullName,
+        partner: profile.companyName,
+        from: routeFrom,
+        to: routeTo,
+        vehicle: input.vehicle,
+      });
+      const inviteUrl = `${driverBaseUrl}/?${inviteParams.toString()}`;
+      const grantedAt = new Date().toISOString();
+      const targetCourierId = input.courierId || `cr-${Date.now()}`;
+
+      let updatedCourier: PartnerCourier | undefined;
+
+      setCouriers((prev) => {
+        const exists = prev.some((c) => c.id === targetCourierId);
+        if (exists) {
+          return prev.map((c) => {
+            if (c.id !== targetCourierId) return c;
+            updatedCourier = {
+              ...c,
+              name: fullName || c.name,
+              initials: makeInitials(fullName || c.name),
+              vehicle: input.vehicle,
+              phone: phone || c.phone,
+              workEmail,
+              routeFrom,
+              routeTo,
+              currentZone: routeTo,
+              portalAccess: {
+                enabled: true,
+                inviteToken,
+                inviteUrl,
+                tempPassword: input.tempPassword,
+                mustChangePassword: true,
+                grantedAt,
+              },
+            };
+            return updatedCourier;
+          });
+        }
+
+        updatedCourier = {
+          id: targetCourierId,
+          name: fullName,
+          initials: makeInitials(fullName),
+          vehicle: input.vehicle,
+          status: 'Dostępny',
+          currentZone: routeTo,
+          assignedOrder: 'Brak przypisania',
+          eta: 'Natychmiast',
+          deliveriesToday: 0,
+          rating: 5.0,
+          phone,
+          workEmail,
+          routeFrom,
+          routeTo,
+          portalAccess: {
+            enabled: true,
+            inviteToken,
+            inviteUrl,
+            tempPassword: input.tempPassword,
+            mustChangePassword: true,
+            grantedAt,
+          },
+        };
+        return [updatedCourier, ...prev];
+      });
+
+      const currentSync = await fetchDriverSyncState();
+      const existingAccIdx = currentSync.accounts.findIndex(
+        (acc) =>
+          acc.courierId === targetCourierId || acc.workEmail.toLowerCase() === workEmail
+      );
+      const nextAccount: ProvisionedDriverAccount = {
+        id: existingAccIdx >= 0 ? currentSync.accounts[existingAccIdx].id : `drv-acc-${Date.now()}`,
+        courierId: targetCourierId,
+        partnerName: profile.companyName,
+        firstName,
+        lastName,
+        fullName,
+        workEmail,
+        phone,
+        vehicle: input.vehicle,
+        routeFrom,
+        routeTo,
+        password: input.tempPassword,
+        mustChangePassword: true,
+        inviteToken,
+        inviteUrl,
+        avatarUrl:
+          existingAccIdx >= 0 ? currentSync.accounts[existingAccIdx].avatarUrl : undefined,
+        status: 'active',
+        grantedAt,
+      };
+
+      const nextAccounts = [...currentSync.accounts];
+      if (existingAccIdx >= 0) {
+        nextAccounts[existingAccIdx] = nextAccount;
+      } else {
+        nextAccounts.unshift(nextAccount);
+      }
+
+      await saveDriverSyncState({
+        accounts: nextAccounts,
+        removalRequests: currentSync.removalRequests,
+      });
+
+      return (
+        updatedCourier || {
+          id: targetCourierId,
+          name: fullName,
+          initials: makeInitials(fullName),
+          vehicle: input.vehicle,
+          status: 'Dostępny',
+          currentZone: routeTo,
+          assignedOrder: 'Brak przypisania',
+          eta: 'Natychmiast',
+          deliveriesToday: 0,
+          rating: 5.0,
+          phone,
+          workEmail,
+          routeFrom,
+          routeTo,
+          portalAccess: {
+            enabled: true,
+            inviteToken,
+            inviteUrl,
+            tempPassword: input.tempPassword,
+            mustChangePassword: true,
+            grantedAt,
+          },
+        }
+      );
+    },
+    [profile.companyName]
+  );
+
+  const requestCourierRemoval = useCallback(
+    async (input: { courierId: string; reason: string; note?: string }) => {
+      const target = couriers.find((c) => c.id === input.courierId);
+      if (!target) return;
+
+      const requestedAt = new Date().toISOString();
+      const reqId = `rem-${Date.now()}`;
+
+      setCouriers((prev) =>
+        prev.map((c) =>
+          c.id === input.courierId
+            ? {
+                ...c,
+                removalRequest: {
+                  id: reqId,
+                  reason: input.reason,
+                  note: input.note?.trim() || undefined,
+                  requestedAt,
+                  status: 'pending',
+                },
+              }
+            : c
+        )
+      );
+
+      const currentSync = await fetchDriverSyncState();
+      const nextRequest: DriverRemovalRequest = {
+        id: reqId,
+        courierId: target.id,
+        driverName: target.name,
+        workEmail: target.workEmail,
+        partnerName: profile.companyName,
+        vehicle: target.vehicle,
+        reason: input.reason,
+        note: input.note?.trim() || undefined,
+        requestedAt,
+        status: 'pending',
+      };
+
+      const nextAccounts = currentSync.accounts.map((acc) =>
+        acc.courierId === target.id ? { ...acc, status: 'pending_removal' as const } : acc
+      );
+
+      const nextRequests = [
+        nextRequest,
+        ...currentSync.removalRequests.filter(
+          (req) => !(req.courierId === target.id && req.status === 'pending')
+        ),
+      ];
+
+      await saveDriverSyncState({
+        accounts: nextAccounts,
+        removalRequests: nextRequests,
+      });
+    },
+    [couriers, profile.companyName]
+  );
+
   const addCalendarEvent = useCallback((input: Omit<PartnerCalendarEvent, 'id'>) => {
     const created: PartnerCalendarEvent = {
       ...input,
@@ -547,6 +956,8 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       advanceOrderStatus,
       couriers,
       cycleCourierStatus,
+      grantCourierAccess,
+      requestCourierRemoval,
       calendarEvents,
       addCalendarEvent,
     }),
@@ -571,6 +982,8 @@ export function PartnerProvider({ children }: { children: ReactNode }) {
       advanceOrderStatus,
       couriers,
       cycleCourierStatus,
+      grantCourierAccess,
+      requestCourierRemoval,
       calendarEvents,
       addCalendarEvent,
     ]

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { DriverProvider } from './context/DriverContext';
 import { type DeliveryStatus, useDriverContext } from './context/driverContextCore';
 import { DriverDeliveryMap } from './components/DriverDeliveryMap';
+import { DriverProfileModal } from './components/DriverProfileModal';
 import './styles/driverSpatial.css';
 
 type RailSection = 'activity' | 'traffic' | 'statistics' | 'wallet' | 'alerts';
@@ -9,12 +10,21 @@ type RailSection = 'activity' | 'traffic' | 'statistics' | 'wallet' | 'alerts';
 const FILTERS: ('Wszystkie' | DeliveryStatus)[] = ['Wszystkie', 'Do odbioru', 'W drodze', 'Dostarczono'];
 
 function DriverPortalShell() {
-  const { session, loginDriver, logoutDriver, deliveries, advanceStatus } = useDriverContext();
+  const { session, pendingInvite, loginDriver, logoutDriver, deliveries, advanceStatus } =
+    useDriverContext();
   const landingUrl = (import.meta.env.VITE_LANDING_URL as string | undefined) || 'http://localhost:5173';
 
-  const [email, setEmail] = useState('kurier@blou.pl');
+  const [email, setEmail] = useState(pendingInvite?.email || 'kurier@blou.pl');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [tempPassBannerDismissed, setTempPassBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    if (pendingInvite?.email) {
+      setEmail(pendingInvite.email);
+    }
+  }, [pendingInvite?.email]);
 
   const [section, setSection] = useState<RailSection>('activity');
   const [mainMenuOpen, setMainMenuOpen] = useState(false);
@@ -84,14 +94,17 @@ function DriverPortalShell() {
     }
   }, [section]);
 
-  function handleLogin(e: FormEvent<HTMLFormElement>) {
+  async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setAuthError('Wpisz swój służbowy e-mail i hasło kuriera.');
       return;
     }
     setAuthError('');
-    loginDriver(email);
+    const res = await loginDriver(email, password);
+    if (!res.ok) {
+      setAuthError(res.error || 'Nie udało się zalogować.');
+    }
   }
 
   function selectMainBranch(target: 'activity' | 'traffic' | 'statistics') {
@@ -126,6 +139,23 @@ function DriverPortalShell() {
               Kurier widzi wyłącznie przypisane kursy, mapę kampusu, adresy odbioru z lokali oraz
               punkty dostawy.
             </p>
+
+            {pendingInvite && (
+              <div className="drv-invite-banner" role="status">
+                <strong>
+                  Dostęp nadany przez restaurację
+                  {pendingInvite.partnerName ? ` · ${pendingInvite.partnerName}` : ''}
+                </strong>
+                <span>
+                  {pendingInvite.driverName ? `${pendingInvite.driverName} · ` : ''}
+                  {pendingInvite.vehicle || 'Kurier Blou'}
+                  {pendingInvite.routeFrom && pendingInvite.routeTo
+                    ? ` · ${pendingInvite.routeFrom} → ${pendingInvite.routeTo}`
+                    : ''}
+                </span>
+                <small>Wprowadź hasło tymczasowe otrzymane od restauracji, aby się zalogować.</small>
+              </div>
+            )}
 
             <form onSubmit={handleLogin} className="drv-auth-form">
               <div className="drv-field">
@@ -162,7 +192,7 @@ function DriverPortalShell() {
               </button>
               <button
                 type="button"
-                onClick={() => loginDriver('kurier@blou.pl', 'Marek K.')}
+                onClick={() => void loginDriver('kurier@blou.pl', 'demo', 'Marek K.')}
                 className="drv-beige-outline-btn"
               >
                 Szybkie wejście demo (Marek K.)
@@ -368,22 +398,60 @@ function DriverPortalShell() {
                 {counts.pickup > 0 && <span className="drv-bell-dot" aria-hidden="true" />}
               </button>
 
-              <div className="drv-driver-pill">
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                className="drv-driver-pill drv-driver-pill--btn"
+                aria-label="Otwórz profil i ustawienia konta"
+                title="Profil, zdjęcie i zmiana hasła"
+              >
                 <div className="drv-driver-pill__meta">
                   <strong>{session.driverName}</strong>
-                  <span>Logistics · Blou Kurier</span>
+                  <span>{session.partnerName || 'Logistics · Blou Kurier'}</span>
                 </div>
                 <span className="drv-driver-avatar" aria-hidden="true">
-                  {session.driverName
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()}
+                  {session.avatarUrl ? (
+                    <img
+                      src={session.avatarUrl}
+                      alt={session.driverName}
+                      className="drv-driver-avatar__img"
+                    />
+                  ) : (
+                    session.driverName
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()
+                  )}
                 </span>
-              </div>
+              </button>
             </div>
           </header>
+
+          {session.mustChangePassword && !tempPassBannerDismissed && (
+            <div className="drv-temp-pass-bar" role="status">
+              <span>
+                <strong>Hasło tymczasowe:</strong> zalecamy zmianę hasła i dodanie zdjęcia w profilu.
+              </span>
+              <div className="drv-temp-pass-bar__actions">
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(true)}
+                  className="drv-gold-btn drv-btn-sm"
+                >
+                  Otwórz profil
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTempPassBannerDismissed(true)}
+                  className="drv-beige-outline-btn drv-btn-sm"
+                >
+                  Później
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Primary Spatial Split: Orders & Route Card (Left) + Dark Map (Right) */}
           {showSpatialMap && (
@@ -807,6 +875,7 @@ function DriverPortalShell() {
           )}
         </div>
       </div>
+      <DriverProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   );
 }

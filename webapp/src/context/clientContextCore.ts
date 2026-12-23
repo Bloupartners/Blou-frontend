@@ -9,6 +9,8 @@ export type DishCategory =
   | 'Kanapki'
   | 'Sushi';
 
+export type AuthProvider = 'guest' | 'password' | 'google';
+
 export interface ClientDish {
   id: string;
   name: string;
@@ -53,14 +55,24 @@ export interface ClientOrder {
 }
 
 export interface ClientSession {
+  isAuthenticated: boolean;
+  authProvider: AuthProvider;
+  userId?: string;
   userName: string;
   email: string;
+  avatarUrl?: string;
+  emailVerified?: boolean;
+  pendingBackendSync?: boolean;
   defaultPickupPoint: string;
 }
 
 export interface ClientContextValue {
   session: ClientSession;
   updateSession: (patch: Partial<ClientSession>) => void;
+  signInWithGoogle: (idToken: string) => Promise<{ pendingBackendSync: boolean }>;
+  signInDevGooglePreview: () => void;
+  signInWithEmail: (userName: string, email: string) => void;
+  logout: () => Promise<void>;
   dishes: ClientDish[];
   cart: CartItem[];
   cartCount: number;

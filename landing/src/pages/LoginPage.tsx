@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { Logo } from '../components/layout/Logo';
 import { useAppContext } from '../context/appContextCore';
 import { buildExternalUrl, getPortalHostLabel, redirectToPortal } from '../utils/domains';
+import { exchangeGoogleIdToken } from '../utils/googleAuth';
 import './LoginPage.css';
 
 type AuthMode = 'login' | 'register';
@@ -30,16 +32,72 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const [consent, setConsent] = useState(true);
   const [forgotNotice, setForgotNotice] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [googleError, setGoogleError] = useState<string | null>(null);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const isRegister = authMode === 'register';
+  const showGoogleAuth = isRegister || loginRole === 'client';
   const partnersLoginUrl = buildExternalUrl('partners');
   const partnerRegisterUrl = buildExternalUrl('partners', '/register');
 
   function switchMode(nextMode: AuthMode) {
     setAuthMode(nextMode);
     setErrors({});
+    setGoogleError(null);
     setForgotNotice(false);
+  }
+
+  async function handleGoogleCredential(idToken: string) {
+    setGoogleError(null);
+    setIsGoogleLoading(true);
+    try {
+      const result = await exchangeGoogleIdToken(idToken, 'LANDING');
+      loginAs({
+        userName: result.user.fullName,
+        role: 'client',
+      });
+      setIsRedirecting(true);
+      const query: Record<string, string> = {
+        user: result.user.fullName,
+        email: result.user.email,
+        provider: 'google',
+      };
+      if (result.user.avatarUrl) {
+        query.avatar = result.user.avatarUrl;
+      }
+      if (result.mode === 'dev-local') {
+        query.pendingSync = 'true';
+      }
+      window.setTimeout(() => {
+        redirectToPortal('webapp', '/', query);
+      }, 260);
+    } catch (err) {
+      setGoogleError(
+        err instanceof Error
+          ? err.message
+          : 'Nie udało się dokończyć logowania przez Google. Spróbuj ponownie.'
+      );
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  }
+
+  function handleDevGooglePreview() {
+    setGoogleError(null);
+    loginAs({
+      userName: 'Jan Kowalski',
+      role: 'client',
+    });
+    setIsRedirecting(true);
+    window.setTimeout(() => {
+      redirectToPortal('webapp', '/', {
+        user: 'Jan Kowalski',
+        email: 'jan.kowalski@gmail.com',
+        provider: 'google',
+        pendingSync: 'true',
+      });
+    }, 260);
   }
 
   function validateForm(): FormErrors {
@@ -215,12 +273,34 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                   <button
                     type="button"
                     aria-pressed={loginRole === 'driver'}
-                    onClick={() => setLoginRole('driver')}
+                    onClick={() => {
+                      setLoginRole('driver');
+                      setGoogleError(null);
+                    }}
                     className={`blou-role-btn ${loginRole === 'driver' ? 'blou-role-btn--active' : ''}`}
                   >
                     <span className="blou-role-btn__name">Kurier / Dostawca</span>
                     <span className="blou-role-btn__domain">{getPortalHostLabel('driver')}</span>
                   </button>
+                </div>
+              </div>
+            )}
+
+            {showGoogleAuth && (
+              <div className="blou-auth-google-section">
+                <GoogleSignInButton
+                  variant="dark"
+                  isLoading={isGoogleLoading}
+                  onCredential={handleGoogleCredential}
+                  onDevPreview={handleDevGooglePreview}
+                />
+                {googleError && (
+                  <p className="blou-auth-error" role="alert" aria-live="polite">
+                    {googleError}
+                  </p>
+                )}
+                <div className="blou-auth-divider" aria-hidden="true">
+                  <span>lub e-mail i hasło</span>
                 </div>
               </div>
             )}

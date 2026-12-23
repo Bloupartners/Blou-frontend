@@ -4,8 +4,32 @@ export type PartnerProductCategory = 'Dania główne' | 'Zupy' | 'Wege' | 'Deser
 export type BatchStatus = 'Zaplanowane' | 'W produkcji' | 'Gotowe';
 export type VerificationStatus = 'none' | 'pending' | 'approved';
 export type CourierStatus = 'W trasie' | 'Oczekuje na odbiór' | 'Dostępny' | 'Przerwa';
-export type CourierVehicle = 'Rower elektryczny' | 'Skuter' | 'Rower miejski' | 'Samochód kompaktowy';
+export type CourierVehicle =
+  | 'Rower elektryczny'
+  | 'Rower miejski'
+  | 'Skuter'
+  | 'Samochód osobowy'
+  | 'Samochód dostawczy / Van'
+  | 'Ciężarówka'
+  | 'Samochód kompaktowy';
 export type CalendarEventKind = 'Produkcja' | 'Odbiór kurierski' | 'Dostawa grupowa';
+
+export interface CourierPortalAccess {
+  enabled: boolean;
+  inviteToken: string;
+  inviteUrl: string;
+  tempPassword: string;
+  mustChangePassword: boolean;
+  grantedAt: string;
+}
+
+export interface CourierRemovalRequestInfo {
+  id: string;
+  reason: string;
+  note?: string;
+  requestedAt: string;
+  status: 'pending' | 'approved' | 'rejected';
+}
 
 export interface PartnerCourier {
   id: string;
@@ -19,6 +43,24 @@ export interface PartnerCourier {
   deliveriesToday: number;
   rating: number;
   phone: string;
+  workEmail?: string;
+  routeFrom?: string;
+  routeTo?: string;
+  avatarUrl?: string;
+  portalAccess?: CourierPortalAccess;
+  removalRequest?: CourierRemovalRequestInfo;
+}
+
+export interface GrantCourierAccessInput {
+  courierId?: string;
+  firstName: string;
+  lastName: string;
+  routeFrom: string;
+  routeTo: string;
+  vehicle: CourierVehicle;
+  phone: string;
+  workEmail: string;
+  tempPassword: string;
 }
 
 export interface PartnerCalendarEvent {
@@ -101,6 +143,12 @@ export interface PartnerContextValue {
   advanceOrderStatus: (orderId: string) => void;
   couriers: PartnerCourier[];
   cycleCourierStatus: (courierId: string) => void;
+  grantCourierAccess: (input: GrantCourierAccessInput) => Promise<PartnerCourier>;
+  requestCourierRemoval: (input: {
+    courierId: string;
+    reason: string;
+    note?: string;
+  }) => Promise<void>;
   calendarEvents: PartnerCalendarEvent[];
   addCalendarEvent: (input: Omit<PartnerCalendarEvent, 'id'>) => void;
 }

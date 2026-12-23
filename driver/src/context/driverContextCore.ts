@@ -34,12 +34,42 @@ export interface DriverDelivery {
 export interface DriverSession {
   driverName: string;
   email: string;
+  courierId?: string;
+  partnerName?: string;
+  phone?: string;
+  vehicle?: string;
+  routeFrom?: string;
+  routeTo?: string;
+  avatarUrl?: string;
+  mustChangePassword?: boolean;
+  inviteToken?: string;
+}
+
+export interface PendingDriverInvite {
+  inviteToken: string;
+  email: string;
+  driverName?: string;
+  partnerName?: string;
+  routeFrom?: string;
+  routeTo?: string;
+  vehicle?: string;
 }
 
 export interface DriverContextValue {
   session: DriverSession | null;
-  loginDriver: (email: string, name?: string) => void;
+  pendingInvite: PendingDriverInvite | null;
+  loginDriver: (
+    email: string,
+    password?: string,
+    name?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   logoutDriver: () => void;
+  changeDriverPassword: (
+    currentPassword: string,
+    nextPassword: string
+  ) => Promise<{ ok: boolean; message: string }>;
+  updateDriverAvatar: (file: File) => Promise<{ ok: boolean; message: string }>;
+  removeDriverAvatar: () => Promise<void>;
   deliveries: DriverDelivery[];
   advanceStatus: (deliveryId: string) => void;
 }
